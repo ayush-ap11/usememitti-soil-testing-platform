@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,10 +21,10 @@ import { Button } from "@/components/ui/button";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@usememitti.com");
+  const [email, setEmail] = useState("admin@gramology.com");
   const [password, setPassword] = useState("admin123");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -36,7 +37,7 @@ export default function AdminLoginPage() {
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
+    setError(null);
 
     if (!email || !password) {
       setError("Please enter both administrator email and password");
@@ -46,7 +47,10 @@ export default function AdminLoginPage() {
     setLoading(true);
     await new Promise((res) => setTimeout(res, 600));
 
-    if (email === "admin@usememitti.com" && password === "admin123") {
+    if (
+      (email === "admin@gramology.com" || email === "admin@usememitti.com") &&
+      password === "admin123"
+    ) {
       if (typeof window !== "undefined") {
         localStorage.setItem("usememitti_admin_auth", "true");
         localStorage.setItem("usememitti_admin_email", email);
@@ -54,14 +58,14 @@ export default function AdminLoginPage() {
       router.replace("/admin");
     } else {
       setError("Invalid administrator credentials. Use demo credentials provided below.");
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   function handleDemoFill() {
-    setEmail("admin@usememitti.com");
+    setEmail("admin@gramology.com");
     setPassword("admin123");
-    setError("");
+    setError(null);
   }
 
   return (
@@ -69,17 +73,15 @@ export default function AdminLoginPage() {
       {/* Top Simple Header */}
       <header className="border-b border-[#E5E4E0] bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#22C55E] text-white shadow-xs">
-              <Sprout size={22} strokeWidth={2.5} />
-            </div>
-            <div>
-              <p className="text-base font-black leading-tight text-[#1F2937]">
-                UsemeMitti
-              </p>
-              <p className="text-[10px] font-bold text-[#16A34A] uppercase tracking-wider">
-                Ops Operations Core
-              </p>
+          <Link href="/" className="flex items-center">
+            <div className="relative h-10 w-40">
+              <Image
+                src="/images/logo-main.png"
+                alt="Gramology"
+                fill
+                className="object-contain object-left"
+                priority
+              />
             </div>
           </Link>
 
@@ -160,7 +162,7 @@ export default function AdminLoginPage() {
                   </span>
                 </div>
                 <p className="mt-1 text-[#78350F] font-mono text-[11px]">
-                  Email: <strong>admin@usememitti.com</strong>
+                  Email: <strong>admin@gramology.com</strong>
                   <br />
                   Pass: <strong>admin123</strong>
                 </p>
@@ -186,7 +188,7 @@ export default function AdminLoginPage() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="admin@usememitti.com"
+                      placeholder="admin@gramology.com"
                       required
                       className="w-full rounded-xl border border-[#E5E4E0] bg-[#FAF9F6] pl-10 pr-4 py-3 text-xs font-semibold text-[#1F2937] outline-none focus:border-[#22C55E] focus:bg-white"
                     />
@@ -233,7 +235,7 @@ export default function AdminLoginPage() {
       </main>
 
       <footer className="py-4 text-center text-xs text-[#9CA3AF] border-t border-[#E5E4E0]/60">
-        UsemeMitti Operations System • Security Verified
+        Gramology Operations System • Security Verified
       </footer>
     </div>
   );

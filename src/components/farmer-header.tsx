@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
@@ -66,21 +67,19 @@ export function FarmerHeader({
     <>
       <header className="sticky top-0 z-40 border-b border-[#E5E4E0] bg-[#FAF9F6]/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
-          {/* Brand Logo */}
+          {/* Brand Logo (Pure Image without text) */}
           <Link
             href={isAgentMode ? "/agent" : "/dashboard"}
-            className="flex items-center gap-2 sm:gap-3 focus:outline-none shrink-0"
+            className="flex items-center focus:outline-none shrink-0"
           >
-            <div className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-[#22C55E] text-white shadow-xs">
-              <Sprout size={18} className="sm:w-[22px] sm:h-[22px]" strokeWidth={2.5} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm sm:text-base md:text-lg font-black leading-tight text-[#1F2937] truncate">
-                {t.app.name}
-              </p>
-              <p className="hidden sm:block text-[10px] font-bold text-[#16A34A] uppercase tracking-wider">
-                {isAgentMode ? "Field Agent Portal" : "Farmer Soil Care"}
-              </p>
+            <div className="relative h-9 w-36 sm:h-11 sm:w-44">
+              <Image
+                src="/images/logo-main.png"
+                alt="Gramology"
+                fill
+                className="object-contain object-left"
+                priority
+              />
             </div>
           </Link>
 

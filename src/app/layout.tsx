@@ -14,7 +14,7 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "UsemeMitti — Know Your Soil. Grow With Confidence.",
+  title: "Gramology — Know Your Soil. Grow With Confidence.",
   description:
     "Book a soil test, track your order, and get recommendations in plain language.",
 };

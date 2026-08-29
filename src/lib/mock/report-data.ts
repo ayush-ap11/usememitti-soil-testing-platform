@@ -241,7 +241,7 @@ export const INITIAL_REPORTS: SoilReport[] = [
     ],
 
     verificationCode: "UM-2026-N77A-MEERUT-101",
-    labName: "UsemeMitti Agritech Soil Testing Hub, Meerut Zone",
+    labName: "Gramology Agritech Soil Testing Hub, Meerut Zone",
     labScientist: "Dr. K. Sharma (Ph.D Soil Agronomy)",
   },
   {
@@ -348,7 +348,7 @@ export const INITIAL_REPORTS: SoilReport[] = [
       },
     ],
     verificationCode: "UM-2026-S77B-MEERUT-098",
-    labName: "UsemeMitti Agritech Soil Testing Hub, Meerut Zone",
+    labName: "Gramology Agritech Soil Testing Hub, Meerut Zone",
     labScientist: "Dr. K. Sharma (Ph.D Soil Agronomy)",
   },
   {
@@ -455,7 +455,7 @@ export const INITIAL_REPORTS: SoilReport[] = [
       },
     ],
     verificationCode: "UM-2026-N77A-MEERUT-103",
-    labName: "UsemeMitti Agritech Soil Testing Hub, Meerut Zone",
+    labName: "Gramology Agritech Soil Testing Hub, Meerut Zone",
     labScientist: "Dr. K. Sharma (Ph.D Soil Agronomy)",
   },
 ];
@@ -659,7 +659,7 @@ export function generateReportForOrder(
       },
     ],
     verificationCode: `UM-2026-${plot?.name.toUpperCase().slice(0, 3) || "PLT"}-${order.id}`,
-    labName: "UsemeMitti Agritech Soil Testing Hub, Meerut Zone",
+    labName: "Gramology Agritech Soil Testing Hub, Meerut Zone",
     labScientist: "Dr. K. Sharma (Ph.D Soil Agronomy)",
   };
 }

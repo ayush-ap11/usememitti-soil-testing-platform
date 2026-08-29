@@ -126,7 +126,7 @@ function AffiliateRedirectModalContent({
           <div className="flex items-start gap-2">
             <ShieldCheck size={16} className="text-[#16A34A] shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold">UsemeMitti Quality Guarantee</p>
+              <p className="font-bold">Gramology Quality Guarantee</p>
               <p className="text-[11px] leading-relaxed text-[#15803D]">
                 You are purchasing directly from our certified partner {partnerName}. Soil report discounts & partner coupons will be automatically applied.
               </p>
@@ -160,7 +160,7 @@ function AffiliateRedirectModalContent({
             onClick={onClose}
             className="text-xs font-bold text-[#6B7280] hover:text-[#1F2937] py-2"
           >
-            Stay on UsemeMitti
+            Stay on Gramology
           </button>
         </div>
       </div>

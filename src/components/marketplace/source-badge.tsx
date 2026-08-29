@@ -31,7 +31,7 @@ export function SourceBadge({
           strokeWidth={2.5}
           className="text-[#16A34A] shrink-0"
         />
-        <span>Sold by Useme</span>
+        <span>Sold by Gramology</span>
         {showVerified && (
           <span className="ml-0.5 rounded-full bg-[#16A34A] px-1 py-0.2 text-[8px] font-black tracking-wider text-white uppercase">
             DIRECT

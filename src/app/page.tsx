@@ -57,17 +57,15 @@ export default function LandingPage() {
     <div className="min-h-screen bg-[#FAF9F6] flex flex-col justify-between">
       <header className="sticky top-0 z-30 border-b border-[#E5E4E0] bg-white/95 backdrop-blur-md shadow-xs">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#22C55E] to-[#16A34A] text-white shadow-md shadow-[#22C55E]/20">
-              <Sprout size={24} strokeWidth={2.5} />
-            </div>
-            <div>
-              <span className="text-xl font-black text-[#1F2937] tracking-tight">
-                {t.app.name}
-              </span>
-              <span className="hidden sm:inline-block ml-2 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-black uppercase text-[#16A34A]">
-                Agri Soil Health
-              </span>
+          <div className="flex items-center">
+            <div className="relative h-10 w-40 sm:h-12 sm:w-48">
+              <Image
+                src="/images/logo-main.png"
+                alt="Gramology"
+                fill
+                className="object-contain object-left"
+                priority
+              />
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -268,10 +266,10 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-[#6B7280] sm:flex-row sm:px-6">
           <div className="flex items-center gap-2">
             <Sprout size={16} className="text-[#16A34A]" />
-            <span className="font-bold text-[#1F2937]">UsemeMitti</span>
+            <span className="font-bold text-[#1F2937]">Gramology</span>
             <span>— Precision Soil Testing & Advisory</span>
           </div>
-          <p>© {new Date().getFullYear()} UsemeMitti. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Gramology. All rights reserved.</p>
         </div>
       </footer>
     </div>

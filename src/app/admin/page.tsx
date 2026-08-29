@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   Activity,
@@ -105,17 +106,15 @@ export default function AdminDashboardPage() {
       <aside className="hidden lg:flex w-64 flex-col justify-between border-r border-[#E5E4E0] bg-white p-4 shrink-0 shadow-xs">
         <div>
           {/* Brand header */}
-          <div className="flex items-center gap-3 px-2 py-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#22C55E] text-white shadow-md shadow-[#22C55E]/20">
-              <Sprout size={22} strokeWidth={2.5} />
-            </div>
-            <div>
-              <p className="font-black text-sm tracking-tight text-[#1F2937]">
-                UsemeMitti
-              </p>
-              <p className="text-[10px] font-bold text-[#16A34A] uppercase tracking-wider">
-                Ops Operations Core
-              </p>
+          <div className="px-2 py-3">
+            <div className="relative h-10 w-44">
+              <Image
+                src="/images/logo-main.png"
+                alt="Gramology"
+                fill
+                className="object-contain object-left"
+                priority
+              />
             </div>
           </div>
 
@@ -212,13 +211,14 @@ export default function AdminDashboardPage() {
           >
             <div>
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#22C55E] text-white font-black">
-                    <Sprout size={18} />
-                  </div>
-                  <span className="font-mono text-xs font-black text-[#1F2937]">
-                    USEMEMITTI OPS
-                  </span>
+                <div className="relative h-9 w-36">
+                  <Image
+                    src="/images/logo-main.png"
+                    alt="Gramology"
+                    fill
+                    className="object-contain object-left"
+                    priority
+                  />
                 </div>
                 <button
                   type="button"

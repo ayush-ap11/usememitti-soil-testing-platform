@@ -42,7 +42,7 @@ export function MarketplaceSection() {
   const [category, setCategory] = useState<ProductCategory>("FERTILIZERS");
   const [price, setPrice] = useState("450");
   const [unit, setUnit] = useState("25 kg Bag");
-  const [sellerName, setSellerName] = useState("Useme Agri Direct");
+  const [sellerName, setSellerName] = useState("Gramology Agri Direct");
   const [sourceType, setSourceType] = useState<ProductSourceType>("USEME_OWN");
   const [description, setDescription] = useState("");
   const [targetDeficiency, setTargetDeficiency] = useState("Nitrogen Deficiency");
@@ -87,7 +87,7 @@ export function MarketplaceSection() {
       source: {
         type: sourceType,
         sellerName,
-        badgeLabel: sourceType === "USEME_OWN" ? "Sold by Useme" : `Sold by ${sellerName}`,
+        badgeLabel: sourceType === "USEME_OWN" ? "Sold by Gramology" : `Sold by ${sellerName}`,
         rating: 4.8,
         deliveryEstimate: sourceType === "USEME_OWN" ? "Next Day Delivery" : "2-3 Days",
         verified: true,
@@ -111,7 +111,7 @@ export function MarketplaceSection() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#E5E4E0] pb-4">
         <div className="flex flex-wrap gap-2">
           {[
-            { id: "USEME", label: "Useme Direct Inventory", count: usemeProducts.length },
+            { id: "USEME", label: "Gramology Direct Inventory", count: usemeProducts.length },
             { id: "THIRD_PARTY", label: "Third-Party Certified Retailers", count: thirdPartyProducts.length },
             { id: "AFFILIATE", label: "Partner Affiliate Catalogs", count: affiliateProducts.length },
           ].map((tab) => (
@@ -141,12 +141,12 @@ export function MarketplaceSection() {
         </Button>
       </div>
 
-      {/* 1. USEME DIRECT INVENTORY */}
+      {/* 1. GRAMOLOGY DIRECT INVENTORY */}
       {activeSubTab === "USEME_OWN" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-xs text-[#6B7280]">
-              Direct inventory fulfilled from Useme regional warehouse hubs
+              Direct inventory fulfilled from Gramology regional warehouse hubs
             </p>
           </div>
 
@@ -403,13 +403,13 @@ export function MarketplaceSection() {
                       onChange={(e) => {
                         const val = e.target.value as ProductSourceType;
                         setSourceType(val);
-                        if (val === "USEME_OWN") setSellerName("Useme Agri Direct");
+                        if (val === "USEME_OWN") setSellerName("Gramology Agri Direct");
                         else if (val === "THIRD_PARTY") setSellerName("Kisan Seva Kendra");
                         else setSellerName("AgroStar India");
                       }}
                       className="mt-1.5 w-full rounded-xl border border-[#E5E4E0] bg-[#FAF9F6] p-3 text-xs font-semibold text-[#1F2937] focus:border-[#22C55E] focus:outline-none"
                     >
-                      <option value="USEME_OWN">Useme Direct Fulfillment</option>
+                      <option value="USEME_OWN">Gramology Direct Fulfillment</option>
                       <option value="THIRD_PARTY">Local Retailer Partner</option>
                       <option value="AFFILIATE">Affiliate External Link</option>
                     </select>

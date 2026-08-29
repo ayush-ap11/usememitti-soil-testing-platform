@@ -8,7 +8,7 @@ export type LanguageCode = (typeof LANGUAGES)[number]["code"];
 export const translations = {
   en: {
     app: {
-      name: "UsemeMitti",
+      name: "Gramology",
       tagline: "Know Your Soil. Grow With Confidence.",
       farmerPortal: "Farmer Soil Care",
       agentPortal: "Field Agent Portal",
@@ -213,7 +213,7 @@ export const translations = {
       packagePrice: "Package",
       serviceFee: "Service fee",
       addOns: "Add-ons",
-      findingAgent: "Finding a nearby Useme agent",
+      findingAgent: "Finding a nearby Gramology agent",
       confirmed: "Your soil test is booked",
       bookingId: "Booking ID",
       viewDashboard: "View Dashboard",
@@ -244,7 +244,7 @@ export const translations = {
   },
   hi: {
     app: {
-      name: "यूज़मी मिट्टी",
+      name: "ग्रामोलॉजी",
       tagline: "अपनी मिट्टी जानें। विश्वास के साथ उगाएँ।",
       farmerPortal: "किसान मृदा सेवा",
       agentPortal: "फ़ील्ड एजेंट पोर्टल",
@@ -449,7 +449,7 @@ export const translations = {
       packagePrice: "पैकेज",
       serviceFee: "सेवा शुल्क",
       addOns: "अतिरिक्त सेवाएँ",
-      findingAgent: "पास के यूज़मी एजेंट की तलाश",
+      findingAgent: "पास के ग्रामोलॉजी एजेंट की तलाश",
       confirmed: "आपका मिट्टी टेस्ट बुक हो गया है",
       bookingId: "बुकिंग ID",
       viewDashboard: "डैशबोर्ड देखें",

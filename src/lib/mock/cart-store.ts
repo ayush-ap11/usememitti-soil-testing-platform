@@ -30,8 +30,8 @@ let memoryCart: CartItem[] = [
       composition: "Total Nitrogen (N): 46.0% min.",
       source: {
         type: "USEME_OWN",
-        sellerName: "Useme Agri Direct",
-        badgeLabel: "Sold by Useme",
+        sellerName: "Gramology Agri Direct",
+        badgeLabel: "Sold by Gramology",
         rating: 4.9,
         deliveryEstimate: "Next Day Delivery",
         verified: true,

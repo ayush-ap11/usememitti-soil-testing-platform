@@ -79,7 +79,7 @@ export default function SoilReportPage() {
       navigator
         .share({
           title: `Soil Health Report - ${report?.plotName}`,
-          text: `Check out my soil testing report for ${report?.plotName} on UsemeMitti!`,
+          text: `Check out my soil testing report for ${report?.plotName} on Gramology!`,
           url: window.location.href,
         })
         .catch(() => {});

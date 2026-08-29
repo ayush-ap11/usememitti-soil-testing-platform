@@ -50,7 +50,7 @@ export const MOCK_ADS: AdItem[] = [
       ],
       eligibilityCriteria: [
         "Indian citizen owning or leasing agricultural land with valid Khasra / Khatauni",
-        "Valid UsemeMitti soil test report or Central Soil Health Card",
+        "Valid Gramology soil test report or Central Soil Health Card",
         "Aadhaar-linked active bank account (for Direct Benefit Transfer)",
       ],
       requiredDocuments: [
@@ -93,7 +93,7 @@ export const MOCK_ADS: AdItem[] = [
       requiredDocuments: [
         "Identity & Address Proof (Aadhaar / Voter ID)",
         "Land holding certificate",
-        "UsemeMitti Soil Report (digital copy accepted)",
+        "Gramology Soil Report (digital copy accepted)",
       ],
       helpline: "SBI Agri Helpline: 1800-11-2211",
       portalUrl: "https://sbi.co.in/kcc",
@@ -119,7 +119,7 @@ export const MOCK_ADS: AdItem[] = [
         "Eliminates the need for separate zinc application at sowing time",
         "100% water-soluble phosphorus ensures rapid crown root uptake",
         "Increases crop tillers by up to 18% compared to standard DAP",
-        "Available at all certified Useme partner retail counters in Meerut district",
+        "Available at all certified Gramology partner retail counters in Meerut district",
       ],
       eligibilityCriteria: [
         "Recommended for all cereal crops, sugarcane, mustard, and potato plots",

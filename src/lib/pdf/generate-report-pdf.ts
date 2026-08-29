@@ -61,7 +61,7 @@ export async function generateSoilReportPdf(report: SoilReport): Promise<void> {
     doc.setTextColor(255, 255, 255);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
-    doc.text("UsemeMitti", margin, 12);
+    doc.text("Gramology", margin, 12);
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
@@ -265,7 +265,7 @@ export async function generateSoilReportPdf(report: SoilReport): Promise<void> {
     doc.setFontSize(6.5);
     doc.setTextColor(107, 114, 128);
     doc.text(`Verification Code: ${report.verificationCode}`, margin + 26, currentY + 13);
-    doc.text("Geotagged cores verified via UsemeMitti on-field digital probe protocol.", margin + 26, currentY + 17);
+    doc.text("Geotagged cores verified via Gramology on-field digital probe protocol.", margin + 26, currentY + 17);
 
     // Signatory
     doc.setFont("helvetica", "bold");
@@ -279,7 +279,7 @@ export async function generateSoilReportPdf(report: SoilReport): Promise<void> {
     doc.text("Authorized Agronomist Signature", pageWidth - margin - 6, currentY + 17, { align: "right" });
 
     // Save File
-    const fileName = `UsemeMitti_Soil_Report_${report.plotName.replace(/\s+/g, "_")}_${report.id}.pdf`;
+    const fileName = `Gramology_Soil_Report_${report.plotName.replace(/\s+/g, "_")}_${report.id}.pdf`;
     doc.save(fileName);
   } catch (error) {
     console.error("PDF generation error, triggering print fallback:", error);

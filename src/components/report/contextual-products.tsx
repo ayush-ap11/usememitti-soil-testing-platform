@@ -48,7 +48,7 @@ export function ContextualProducts({
             Recommended Products for Your Soil
           </h2>
           <p className="mt-1 text-xs text-[#6B7280]">
-            Input products matched to correct deficiencies detected in this test, available via Useme and certified partners
+            Input products matched to correct deficiencies detected in this test, available via Gramology and certified partners
           </p>
         </div>
 

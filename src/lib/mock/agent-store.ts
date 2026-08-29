@@ -120,7 +120,7 @@ export const INITIAL_AGENT_JOBS: AgentJob[] = [
       {
         stepId: "bagging_labeling",
         label: "Bagging & Sample Barcode",
-        description: "Seal core samples into airtight Useme sample container.",
+        description: "Seal core samples into airtight Gramology sample container.",
         completed: false,
       },
       {
