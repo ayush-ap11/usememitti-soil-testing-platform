@@ -97,7 +97,7 @@ export const translations = {
       plots: "My Farmland Plots",
       noPlots: "No plots added yet",
       addPlot: "Add Plot",
-      addNewPlot: "+ Add New Plot",
+      addNewPlot: "Add New Plot",
       activeOrders: "Active Soil Test Orders",
       noActiveOrders: "No active test orders right now",
       bookTest: "Book Soil Test",

@@ -18,6 +18,7 @@ import {
 import { GeoPhotoCaptureModal } from "@/components/agent/geo-photo-capture-modal";
 import { FarmerHeader } from "@/components/farmer-header";
 import { Button } from "@/components/ui/button";
+import { MapView } from "@/components/maps/map-view";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -229,40 +230,38 @@ export default function AgentJobDetailPage() {
           <div className="space-y-6 lg:col-span-5">
             {/* Map & Navigation Card */}
             <div className="overflow-hidden rounded-3xl border border-[#E5E4E0] bg-white shadow-md">
-              {/* Simulated Map Viewport */}
-              <div className="relative aspect-video w-full overflow-hidden bg-[#E2E8F0]">
-                {/* SVG Stylized Satellite Map */}
-                <svg
-                  viewBox="0 0 400 220"
-                  className="h-full w-full object-cover"
+              <MapView
+                title="Field Dispatch Map"
+                subtitle="High-precision farmland plot coordinates"
+                badgeText="Target Plot"
+                badgeColor="green"
+                className="h-60 sm:h-64"
+              >
+                {/* Plot Pin Overlay */}
+                <div
+                  className="absolute z-20 flex flex-col items-center -translate-x-1/2 -translate-y-1/2"
+                  style={{ left: "50%", top: "45%" }}
                 >
-                  <rect width="400" height="220" fill="#E2E8F0" />
-                  {/* Field blocks */}
-                  <rect x="20" y="20" width="160" height="90" fill="#DCFCE7" rx="8" stroke="#86EFAC" strokeWidth="2" />
-                  <rect x="200" y="20" width="180" height="110" fill="#FEF3C7" rx="8" stroke="#FCD34D" strokeWidth="2" />
-                  <rect x="30" y="125" width="220" height="80" fill="#BBF7D0" rx="8" stroke="#4ADE80" strokeWidth="2" />
-                  {/* Roads / Paths */}
-                  <path d="M 0 120 Q 200 115 400 120" stroke="#94A3B8" strokeWidth="6" fill="none" strokeDasharray="8 4" />
-                  <path d="M 190 0 L 190 220" stroke="#94A3B8" strokeWidth="6" fill="none" />
-                  {/* Plot Pin */}
-                  <circle cx="100" cy="70" r="16" fill="#22C55E" fillOpacity="0.3" className="animate-ping" />
-                  <circle cx="100" cy="70" r="8" fill="#16A34A" />
-                  <circle cx="100" cy="70" r="4" fill="white" />
-                </svg>
-
-                {/* Plot Pin Overlay Tag */}
-                <div className="absolute top-3 left-3 rounded-xl bg-black/75 px-3 py-1.5 text-white backdrop-blur-xs text-xs font-bold">
-                  <div className="flex items-center gap-1.5">
-                    <MapPin size={13} className="text-[#22C55E]" />
-                    <span>{job.plotName}</span>
+                  <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+                    <span className="absolute -left-5 -top-5 h-10 w-10 rounded-full bg-[#22C55E]/30 animate-ping" />
+                    <span className="absolute -left-3.5 -top-3.5 h-7 w-7 rounded-full bg-[#22C55E]/50" />
                   </div>
-                  <span className="text-[10px] text-white/80 font-normal">
-                    {job.plotLat.toFixed(4)}, {job.plotLng.toFixed(4)}
-                  </span>
+                  <div className="mb-1 rounded-xl bg-white px-2.5 py-1 text-center shadow-lg border border-[#86EFAC] whitespace-nowrap">
+                    <div className="flex items-center gap-1 text-[10px] font-black text-[#16A34A]">
+                      <MapPin size={11} className="fill-[#16A34A]" />
+                      <span>{job.plotName}</span>
+                    </div>
+                    <p className="text-[9px] font-bold text-[#6B7280]">
+                      {job.plotLat.toFixed(4)}, {job.plotLng.toFixed(4)}
+                    </p>
+                  </div>
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#16A34A] text-white shadow-xl shadow-[#16A34A]/40 border-2 border-white animate-bounce">
+                    <MapPin size={18} strokeWidth={2.5} />
+                  </div>
                 </div>
 
                 {/* Start Navigation Action Button */}
-                <div className="absolute bottom-3 right-3">
+                <div className="absolute bottom-3 right-3 z-30">
                   <Button
                     size="small"
                     onClick={() => {
@@ -272,13 +271,13 @@ export default function AgentJobDetailPage() {
                         "_blank"
                       );
                     }}
-                    className="bg-[#2563EB] text-white hover:bg-[#1D4ED8] font-bold shadow-md"
+                    className="bg-[#2563EB] text-white hover:bg-[#1D4ED8] font-bold shadow-md text-xs"
                   >
-                    <Navigation size={14} className="mr-1.5" />
+                    <Navigation size={13} className="mr-1.5" />
                     {isNavigating ? "Navigating..." : "Start Navigation"}
                   </Button>
                 </div>
-              </div>
+              </MapView>
 
               {/* Plot Meta Details */}
               <div className="p-5 space-y-2.5 text-xs">

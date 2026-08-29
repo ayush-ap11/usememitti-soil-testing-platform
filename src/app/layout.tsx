@@ -5,6 +5,7 @@ import { Poppins } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n/client";
 import { LANGUAGES, type LanguageCode } from "@/lib/i18n/translations";
+import { FloatingTrackerPill } from "@/components/tracking/floating-tracker-pill";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -44,7 +45,10 @@ export default async function RootLayout({
   return (
     <html lang={initialLang} className={poppins.variable}>
       <body className="min-h-screen bg-[#FAF9F6] text-[#1F2937] antialiased">
-        <LanguageProvider initialLang={initialLang}>{children}</LanguageProvider>
+        <LanguageProvider initialLang={initialLang}>
+          {children}
+          <FloatingTrackerPill />
+        </LanguageProvider>
       </body>
     </html>
   );
