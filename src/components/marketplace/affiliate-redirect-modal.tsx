@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { Product } from "@/lib/mock/marketplace-data";
 import { CheckCircle2, ExternalLink, Globe, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,32 +17,37 @@ export function AffiliateRedirectModal({
   isOpen,
   onClose,
 }: AffiliateRedirectModalProps) {
-  const [progress, setProgress] = useState(0);
+  if (!isOpen) return null;
+
+  return <AffiliateRedirectModalContent product={product} onClose={onClose} />;
+}
+
+function AffiliateRedirectModalContent({
+  product,
+  onClose,
+}: {
+  product: Product;
+  onClose: () => void;
+}) {
+  const [progress, setProgress] = useState(25);
   const [isSimulatedRedirect, setIsSimulatedRedirect] = useState(false);
 
   const partnerName = product.source.partnerName || product.source.sellerName;
 
   useEffect(() => {
-    if (isOpen) {
-      setProgress(0);
-      setIsSimulatedRedirect(false);
+    const interval = setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          setIsSimulatedRedirect(true);
+          return 100;
+        }
+        return prev + 25;
+      });
+    }, 300);
 
-      const interval = setInterval(() => {
-        setProgress((prev) => {
-          if (prev >= 100) {
-            clearInterval(interval);
-            setIsSimulatedRedirect(true);
-            return 100;
-          }
-          return prev + 25;
-        });
-      }, 300);
-
-      return () => clearInterval(interval);
-    }
-  }, [isOpen]);
-
-  if (!isOpen) return null;
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <div
@@ -62,11 +68,11 @@ export function AffiliateRedirectModal({
 
         {/* Modal Header */}
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FEF3C7] text-[#D97706] ring-1 ring-[#FDE68A]">
-            <Globe size={24} strokeWidth={2.5} />
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FEF3C7] text-[#D97706]">
+            <Globe size={24} />
           </div>
           <div>
-            <div className="flex items-center gap-1 text-xs font-bold text-[#D97706] uppercase tracking-wider">
+            <div className="flex items-center gap-1 text-[11px] font-extrabold text-[#D97706] uppercase tracking-wider">
               <ExternalLink size={13} strokeWidth={2.5} />
               <span>Partner Affiliate Link</span>
             </div>
@@ -78,11 +84,15 @@ export function AffiliateRedirectModal({
 
         {/* Product Snapshot in Modal */}
         <div className="mt-5 flex items-center gap-3 rounded-2xl bg-[#FAF9F6] p-3.5 border border-[#E5E4E0]">
-          <img
-            src={product.imageUrl}
-            alt={product.name}
-            className="h-14 w-14 rounded-xl object-cover"
-          />
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-white border border-[#E5E4E0]">
+            <Image
+              src={product.imageUrl}
+              alt={product.name}
+              fill
+              className="object-cover"
+              sizes="56px"
+            />
+          </div>
           <div className="min-w-0 flex-1">
             <h4 className="truncate text-xs font-bold text-[#1F2937]">
               {product.name}

@@ -159,7 +159,15 @@ export function OrdersSection() {
                     </td>
                     <td className="px-5 py-4 text-[#6B7280]">
                       {ord.scheduledSlot
-                        ? new Date(ord.scheduledSlot).toLocaleDateString()
+                        ? (() => {
+                            const d = new Date(ord.scheduledSlot);
+                            if (isNaN(d.getTime())) {
+                              return typeof ord.scheduledSlot === "string"
+                                ? ord.scheduledSlot
+                                : "Today, Morning";
+                            }
+                            return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+                          })()
                         : "Today, Morning"}
                     </td>
                     <td className="px-5 py-4 font-mono font-bold text-[#16A34A]">

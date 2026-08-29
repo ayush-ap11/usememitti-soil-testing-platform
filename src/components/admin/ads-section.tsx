@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import {
   addNewAdCampaign,
   AdPerformanceItem,
@@ -25,7 +26,12 @@ import {
 import { Button } from "@/components/ui/button";
 
 export function AdsSection() {
-  const [ads, setAds] = useState<AdPerformanceItem[]>(() => getAdminAds());
+  const [ads, setAds] = useState<AdPerformanceItem[]>(() => {
+    if (typeof window !== "undefined") {
+      return [...getAdminAds()];
+    }
+    return [];
+  });
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [createSuccess, setCreateSuccess] = useState(false);
 
@@ -39,7 +45,6 @@ export function AdsSection() {
   const [destinationUrl, setDestinationUrl] = useState("https://agricoop.gov.in");
 
   useEffect(() => {
-    setAds([...getAdminAds()]);
     const unsub = subscribeAdminStore(() => {
       setAds([...getAdminAds()]);
     });
@@ -148,11 +153,15 @@ export function AdsSection() {
                 <tr key={idx} className="transition-colors hover:bg-[#FAF9F6]">
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={item.ad.imageUrl}
-                        alt={item.ad.headline}
-                        className="h-10 w-10 rounded-lg object-cover border border-[#E5E4E0]"
-                      />
+                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#E5E4E0] bg-[#FAF9F6]">
+                        <Image
+                          src={item.ad.imageUrl}
+                          alt={item.ad.headline}
+                          fill
+                          className="object-cover"
+                          sizes="40px"
+                        />
+                      </div>
                       <div>
                         <p className="font-bold text-[#1F2937]">{item.ad.headline}</p>
                         <p className="text-[11px] text-[#6B7280]">{item.ad.sponsorName}</p>

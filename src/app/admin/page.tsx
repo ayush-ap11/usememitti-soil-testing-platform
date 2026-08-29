@@ -75,14 +75,16 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>("orders");
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [adminEmail, setAdminEmail] = useState("admin@usememitti.com");
+  const [adminEmail, setAdminEmail] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("usememitti_admin_email") || "admin@usememitti.com";
+    }
+    return "admin@usememitti.com";
+  });
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const isAuth = localStorage.getItem("usememitti_admin_auth");
-      const email = localStorage.getItem("usememitti_admin_email");
-      if (email) setAdminEmail(email);
-      // Auto-set demo auth for testing convenience or allow seamless access
       if (!isAuth) {
         localStorage.setItem("usememitti_admin_auth", "true");
         localStorage.setItem("usememitti_admin_email", "admin@usememitti.com");

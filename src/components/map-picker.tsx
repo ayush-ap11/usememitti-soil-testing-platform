@@ -39,26 +39,21 @@ export function MapPicker({
   const containerRef = useRef<HTMLDivElement>(null);
   const [zoomLevel, setZoomLevel] = useState(16);
   const [mapMode, setMapMode] = useState<"SATELLITE" | "TERRAIN">("SATELLITE");
-  const [pinPosition, setPinPosition] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
   const [isHovering, setIsHovering] = useState(false);
 
-  // Sync internal pin position
-  useEffect(() => {
-    // When value changes, normalize to reasonable offset
-    const latOffset = (value.lat - 28.98) * 1000;
-    const lngOffset = (value.lng - 77.70) * 1000;
-    const boundedX = Math.max(15, Math.min(85, 50 + lngOffset * 3));
-    const boundedY = Math.max(15, Math.min(85, 50 - latOffset * 3));
-    setPinPosition({ x: boundedX, y: boundedY });
-  }, [value]);
+  // Derived pin position from coordinates
+  const latOffset = (value.lat - 28.98) * 1000;
+  const lngOffset = (value.lng - 77.70) * 1000;
+  const pinPosition = {
+    x: Math.max(15, Math.min(85, 50 + lngOffset * 3)),
+    y: Math.max(15, Math.min(85, 50 - latOffset * 3)),
+  };
 
   const handleMapClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const clickX = ((e.clientX - rect.left) / rect.width) * 100;
     const clickY = ((e.clientY - rect.top) / rect.height) * 100;
-
-    setPinPosition({ x: clickX, y: clickY });
 
     // Calculate simulated GPS coordinates based on click offset
     const newLat = +(28.9845 + (50 - clickY) * 0.0004).toFixed(6);

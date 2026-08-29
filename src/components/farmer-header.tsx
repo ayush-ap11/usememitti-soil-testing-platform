@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -28,6 +28,14 @@ import { useLanguage } from "@/lib/i18n/client";
 import { getCartTotals, subscribeCart } from "@/lib/mock/cart-store";
 import { cn } from "@/lib/utils";
 
+function getCartSnapshot() {
+  return getCartTotals().itemCount;
+}
+
+function getCartServerSnapshot() {
+  return 0;
+}
+
 export function FarmerHeader({
   showProfile = true,
 }: {
@@ -36,16 +44,12 @@ export function FarmerHeader({
   const { t } = useLanguage();
   const router = useRouter();
   const pathname = usePathname();
-  const [cartCount, setCartCount] = useState(0);
+  const cartCount = useSyncExternalStore(
+    subscribeCart,
+    getCartSnapshot,
+    getCartServerSnapshot
+  );
   const [portalMenuOpen, setPortalMenuOpen] = useState(false);
-
-  useEffect(() => {
-    setCartCount(getCartTotals().itemCount);
-    const unsubscribe = subscribeCart(() => {
-      setCartCount(getCartTotals().itemCount);
-    });
-    return unsubscribe;
-  }, []);
 
   const isAgentMode = pathname?.startsWith("/agent");
   const isMarketplaceActive =

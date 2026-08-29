@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   AgentJob,
   AgentJobStep,
@@ -42,6 +43,7 @@ import {
   Tractor,
   Truck,
   User,
+  X,
 } from "lucide-react";
 
 export default function AgentJobDetailPage() {
@@ -49,22 +51,22 @@ export default function AgentJobDetailPage() {
   const router = useRouter();
   const jobId = parseInt(params.id as string, 10);
 
-  const [job, setJob] = useState<AgentJob | null>(null);
+  const [job, setJob] = useState<AgentJob | null>(() => {
+    if (typeof window !== "undefined" && jobId) {
+      return getAgentJobById(jobId) || null;
+    }
+    return null;
+  });
   const [activeStepModal, setActiveStepModal] = useState<AgentJobStep | null>(null);
   const [isNavigating, setIsNavigating] = useState(false);
-  const [barcodeGenerated, setBarcodeGenerated] = useState<string | null>(null);
+  const [barcodeGenerated, setBarcodeGenerated] = useState<string | null>(() => {
+    if (typeof window !== "undefined" && jobId) {
+      return getAgentJobById(jobId)?.sampleBarcode || null;
+    }
+    return null;
+  });
 
   useEffect(() => {
-    if (jobId) {
-      const found = getAgentJobById(jobId);
-      if (found) {
-        setJob({ ...found });
-        if (found.sampleBarcode) {
-          setBarcodeGenerated(found.sampleBarcode);
-        }
-      }
-    }
-
     const unsub = subscribeAgentJobs(() => {
       const updated = getAgentJobById(jobId);
       if (updated) {
@@ -386,11 +388,15 @@ export default function AgentJobDetailPage() {
                           {/* Completed Step Photo & Geotag Badge */}
                           {step.completed && step.photoUrl && (
                             <div className="mt-3 flex items-center gap-3 rounded-xl bg-white p-2 border border-[#86EFAC]/80">
-                              <img
-                                src={step.photoUrl}
-                                alt={step.label}
-                                className="h-12 w-14 rounded-lg object-cover"
-                              />
+                              <div className="relative h-12 w-14 shrink-0 overflow-hidden rounded-lg bg-[#FAF9F6] border border-[#E5E4E0]">
+                                <Image
+                                  src={step.photoUrl}
+                                  alt={step.label}
+                                  fill
+                                  className="object-cover"
+                                  sizes="56px"
+                                />
+                              </div>
                               <div className="text-[11px] text-[#166534]">
                                 <p className="font-bold flex items-center gap-1">
                                   <ShieldCheck size={13} className="text-[#16A34A]" />
@@ -499,8 +505,9 @@ export default function AgentJobDetailPage() {
                           Confirm Handoff to Lab Courier
                         </Button>
                       ) : (
-                        <span className="rounded-xl bg-[#DCFCE7] px-4 py-2 text-xs font-black text-[#16A34A]">
-                          ✓ Lab Handoff Confirmed & Tracked
+                        <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#DCFCE7] px-4 py-2 text-xs font-black text-[#16A34A]">
+                          <CheckCircle2 size={16} />
+                          <span>Lab Handoff Confirmed & Tracked</span>
                         </span>
                       )}
                     </div>

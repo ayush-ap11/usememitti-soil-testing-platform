@@ -22,10 +22,14 @@ import {
 import { Button } from "@/components/ui/button";
 
 export function LabQueueSection() {
-  const [samples, setSamples] = useState<LabSampleItem[]>(() => getAdminLabQueue());
+  const [samples, setSamples] = useState<LabSampleItem[]>(() => {
+    if (typeof window !== "undefined") {
+      return [...getAdminLabQueue()];
+    }
+    return [];
+  });
 
   useEffect(() => {
-    setSamples([...getAdminLabQueue()]);
     const unsub = subscribeAdminStore(() => {
       setSamples([...getAdminLabQueue()]);
     });

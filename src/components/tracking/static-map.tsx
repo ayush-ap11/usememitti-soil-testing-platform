@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  ArrowRight,
   Compass,
   MapPin,
   Navigation,
@@ -211,9 +212,11 @@ export function StaticMap({
         </div>
 
         {/* Direction Pathway Status Pill */}
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-full bg-white/95 px-4 py-1.5 shadow-xl border border-[#E5E4E0] text-xs font-black text-[#1F2937] backdrop-blur-xs">
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 rounded-full bg-white/95 px-4 py-1.5 shadow-xl border border-[#E5E4E0] text-xs font-black text-[#1F2937] backdrop-blur-xs whitespace-nowrap">
           <span className="h-2 w-2 rounded-full bg-[#22C55E] animate-pulse" />
-          <span>Agent on Pathway → Arriving at {plotName}</span>
+          <span>Agent on Pathway</span>
+          <ArrowRight size={12} className="text-[#16A34A]" />
+          <span>Arriving at {plotName}</span>
         </div>
       </div>
 

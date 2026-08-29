@@ -3,15 +3,20 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   getProductById,
   MOCK_PRODUCTS,
   Product,
 } from "@/lib/mock/marketplace-data";
+import {
+  addToCart,
+  getCartTotals,
+  subscribeCart,
+} from "@/lib/mock/cart-store";
+import { FarmerHeader } from "@/components/farmer-header";
 import { SourceBadge } from "@/components/marketplace/source-badge";
 import { AffiliateRedirectModal } from "@/components/marketplace/affiliate-redirect-modal";
-import { addToCart, getCartTotals, subscribeCart } from "@/lib/mock/cart-store";
-import { FarmerHeader } from "@/components/farmer-header";
 import { Button } from "@/components/ui/button";
 import {
   ArrowLeft,
@@ -20,6 +25,9 @@ import {
   Clock,
   Droplets,
   ExternalLink,
+  Info,
+  Layers,
+  Leaf,
   Minus,
   Plus,
   ShieldCheck,
@@ -37,31 +45,23 @@ export default function ProductDetailPage() {
   const router = useRouter();
   const productId = params.id as string;
 
-  const [product, setProduct] = useState<Product | null>(null);
+  const product = (productId ? getProductById(productId) : null) || MOCK_PRODUCTS[0];
   const [quantity, setQuantity] = useState(1);
   const [isAffiliateModalOpen, setIsAffiliateModalOpen] = useState(false);
   const [addedAnimation, setAddedAnimation] = useState(false);
-  const [cartCount, setCartCount] = useState<number>(0);
+  const [cartCount, setCartCount] = useState<number>(() => {
+    if (typeof window !== "undefined") {
+      return getCartTotals().itemCount;
+    }
+    return 0;
+  });
 
   useEffect(() => {
-    setCartCount(getCartTotals().itemCount);
     const unsubscribe = subscribeCart(() => {
       setCartCount(getCartTotals().itemCount);
     });
     return unsubscribe;
   }, []);
-
-  useEffect(() => {
-    if (productId) {
-      const p = getProductById(productId);
-      if (p) {
-        setProduct(p);
-      } else {
-        // fallback to first product
-        setProduct(MOCK_PRODUCTS[0]);
-      }
-    }
-  }, [productId]);
 
   if (!product) {
     return (
@@ -77,36 +77,37 @@ export default function ProductDetailPage() {
   const partnerName = product.source.partnerName || product.source.sellerName;
 
   const handleAddToCart = () => {
-    addToCart(product, quantity);
-    setAddedAnimation(true);
-    setTimeout(() => setAddedAnimation(false), 1800);
+    if (isAffiliate) {
+      setIsAffiliateModalOpen(true);
+    } else {
+      addToCart(product, quantity);
+      setAddedAnimation(true);
+      setTimeout(() => setAddedAnimation(false), 1500);
+    }
   };
 
   const handleBuyNow = () => {
-    addToCart(product, quantity);
-    router.push("/cart");
+    if (isAffiliate) {
+      setIsAffiliateModalOpen(true);
+    } else {
+      addToCart(product, quantity);
+      router.push("/checkout");
+    }
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] pb-24">
+    <div className="min-h-screen bg-[#FAF9F6] pb-24 text-[#1F2937]">
       <FarmerHeader />
 
-      <main className="mx-auto max-w-4xl px-4 py-6 sm:py-8">
-        {/* Breadcrumb & Navigation */}
-        <div className="mb-6 flex items-center justify-between">
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        {/* Breadcrumb / Back Link */}
+        <div className="mb-6">
           <Link
             href="/marketplace"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6B7280] transition-colors hover:text-[#1F2937]"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6B7280] hover:text-[#1F2937]"
           >
-            <ArrowLeft size={16} strokeWidth={2.5} />
+            <ArrowLeft size={16} />
             <span>Back to Marketplace</span>
-          </Link>
-
-          <Link href="/cart">
-            <div className="flex items-center gap-2 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#1F2937] border border-[#E5E4E0] shadow-xs">
-              <ShoppingCart size={15} />
-              <span>Cart ({cartCount})</span>
-            </div>
           </Link>
         </div>
 
@@ -115,10 +116,12 @@ export default function ProductDetailPage() {
           {/* Left Column: Big Product Image & Badges */}
           <div>
             <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-[#E5E4E0] bg-white shadow-md">
-              <img
+              <Image
                 src={product.imageUrl}
                 alt={product.name}
-                className="h-full w-full object-cover"
+                fill
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, 500px"
               />
 
               <div className="absolute top-4 left-4">

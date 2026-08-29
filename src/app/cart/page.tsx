@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   CartItem,
@@ -32,8 +33,18 @@ import {
 export default function CartPage() {
   const router = useRouter();
   const { t } = useLanguage();
-  const [items, setItems] = useState<CartItem[]>([]);
-  const [totals, setTotals] = useState(getCartTotals());
+  const [items, setItems] = useState<CartItem[]>(() => {
+    if (typeof window !== "undefined") {
+      return [...getCartItems()];
+    }
+    return [];
+  });
+  const [totals, setTotals] = useState(() => {
+    if (typeof window !== "undefined") {
+      return getCartTotals();
+    }
+    return { itemCount: 0, subtotal: 0, deliveryFee: 0, discount: 0, total: 0 };
+  });
 
   const refreshCart = () => {
     setItems([...getCartItems()]);
@@ -41,7 +52,6 @@ export default function CartPage() {
   };
 
   useEffect(() => {
-    refreshCart();
     const unsubscribe = subscribeCart(() => {
       refreshCart();
     });
@@ -112,11 +122,15 @@ export default function CartPage() {
                   className="flex flex-col gap-4 rounded-2xl border border-[#E5E4E0] bg-white p-4 shadow-sm transition-all sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-start gap-3.5">
-                    <img
-                      src={item.product.imageUrl}
-                      alt={item.product.name}
-                      className="h-18 w-18 shrink-0 rounded-xl object-cover"
-                    />
+                    <div className="relative h-18 w-18 shrink-0 overflow-hidden rounded-xl bg-[#FAF9F6] border border-[#E5E4E0]">
+                      <Image
+                        src={item.product.imageUrl}
+                        alt={item.product.name}
+                        fill
+                        className="object-cover"
+                        sizes="72px"
+                      />
+                    </div>
 
                     <div className="min-w-0 flex-1">
                       <SourceBadge source={item.product.source} size="small" />

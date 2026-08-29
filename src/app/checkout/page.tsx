@@ -28,20 +28,26 @@ import {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const [items, setItems] = useState<CartItem[]>([]);
-  const [totals, setTotals] = useState(getCartTotals());
+  const [items] = useState<CartItem[]>(() => {
+    if (typeof window !== "undefined") {
+      return getCartItems();
+    }
+    return [];
+  });
+  const [totals] = useState(() => {
+    if (typeof window !== "undefined") {
+      return getCartTotals();
+    }
+    return { itemCount: 0, subtotal: 0, deliveryFee: 0, discount: 0, total: 0 };
+  });
   const [paymentMethod, setPaymentMethod] = useState<"UPI" | "COD">("UPI");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const user = getUser();
 
   useEffect(() => {
-    const cart = getCartItems();
-    if (cart.length === 0) {
+    if (getCartItems().length === 0) {
       router.replace("/cart");
-    } else {
-      setItems(cart);
-      setTotals(getCartTotals());
     }
   }, [router]);
 

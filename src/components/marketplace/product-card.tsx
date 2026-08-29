@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Product } from "@/lib/mock/marketplace-data";
 import { SourceBadge } from "./source-badge";
 import { AffiliateRedirectModal } from "./affiliate-redirect-modal";
@@ -40,14 +41,16 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
     <>
       <Link
         href={`/marketplace/${product.id}`}
-        className="group relative flex flex-col overflow-hidden rounded-3xl border border-[#E5E4E0] bg-white shadow-md shadow-[#000000]/5 transition-all duration-200 sm:p-0"
+        className="group relative flex flex-col overflow-hidden rounded-3xl border border-[#E5E4E0] bg-white shadow-md shadow-[#000000]/5 transition-all duration-200 hover:border-[#22C55E]/40 hover:shadow-xl sm:p-0"
       >
         {/* Product Image & Badges */}
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F3F1ED]">
-          <img
+        <div className="relative aspect-4/3 w-full overflow-hidden bg-[#F3F1ED]">
+          <Image
             src={product.imageUrl}
             alt={product.name}
-            className="h-full w-full object-cover"
+            fill
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 300px"
           />
 
           {/* Rating tag top-right */}

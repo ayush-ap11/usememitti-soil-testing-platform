@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { PhoneForm } from "./phone-form";
 import { OtpForm } from "./otp-form";
@@ -8,7 +9,7 @@ import { FarmerHeader } from "@/components/farmer-header";
 import { getStoredSession, setStoredSession } from "@/lib/auth";
 import { getUser } from "@/lib/mock/store";
 import { useLanguage } from "@/lib/i18n/client";
-import { CheckCircle2, Smartphone, Sprout, Zap } from "lucide-react";
+import { CheckCircle2, Smartphone, Sprout, Star, Zap } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -58,9 +59,34 @@ export default function LoginPage() {
               {t.auth.subhead}
             </p>
 
-            <div className="space-y-4 pt-2">
+            {/* Farmer Trust Mini Banner */}
+            <div className="flex items-center gap-4 rounded-2xl border border-[#E5E4E0] bg-white p-3.5 shadow-sm">
+              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#DCFCE7]">
+                <Image
+                  src="/images/indian_farmer_portrait.jpg"
+                  alt="Farmer"
+                  fill
+                  className="object-cover"
+                  sizes="60px"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1 text-[#F59E0B]">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} size={12} fill="currentColor" />
+                  ))}
+                  <span className="ml-1 text-xs font-bold text-[#1F2937]">4.9/5</span>
+                </div>
+                <p className="text-xs text-[#4B5563] mt-0.5 line-clamp-1 font-medium">
+                  &ldquo;Saved ₹4,500 on excess fertilizer per acre in Meerut.&rdquo;
+                </p>
+                <p className="text-[11px] font-bold text-[#16A34A]">— Ramesh Tyagi, Meerut</p>
+              </div>
+            </div>
+
+            <div className="space-y-4 pt-1">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#16A34A] font-bold">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#16A34A] font-bold">
                   <CheckCircle2 size={20} />
                 </div>
                 <div>
@@ -70,7 +96,7 @@ export default function LoginPage() {
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#D97706] font-bold">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#D97706] font-bold">
                   <Zap size={20} />
                 </div>
                 <div>
@@ -80,7 +106,7 @@ export default function LoginPage() {
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E0E7FF] text-[#4F46E5] font-bold">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E0E7FF] text-[#4F46E5] font-bold">
                   <Smartphone size={20} />
                 </div>
                 <div>

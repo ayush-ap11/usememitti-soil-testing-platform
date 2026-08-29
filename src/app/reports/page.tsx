@@ -26,14 +26,14 @@ import { generateSoilReportPdf } from "@/lib/pdf/generate-report-pdf";
 
 export default function ReportsIndexPage() {
   const { t } = useLanguage();
-  const [reports, setReports] = useState<SoilReport[]>([]);
+  const [reports] = useState<SoilReport[]>(() => {
+    if (typeof window !== "undefined") {
+      return getAllReports();
+    }
+    return [];
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const reps = getAllReports();
-    setReports(reps);
-  }, []);
 
   const filtered = reports.filter((rep) => {
     return (

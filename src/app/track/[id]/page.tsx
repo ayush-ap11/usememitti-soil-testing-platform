@@ -40,23 +40,18 @@ export default function TrackOrderPage() {
   const router = useRouter();
   const orderId = parseInt(params.id as string, 10);
 
-  const [currentStageId, setCurrentStageId] = useState<string>("");
+  const order = getOrder(orderId);
+  const plot = order ? getPlot(order.plotId) : undefined;
+  const tracking = order ? getTracking(order.id) : undefined;
+
+  const [stageOverride, setStageOverride] = useState<string | null>(null);
+  const currentStageId = stageOverride || tracking?.currentStageId || "";
 
   useEffect(() => {
     if (!getStoredSession()) {
       router.replace("/auth/login");
     }
   }, [router]);
-
-  const order = getOrder(orderId);
-  const plot = order ? getPlot(order.plotId) : undefined;
-  const tracking = order ? getTracking(order.id) : undefined;
-
-  useEffect(() => {
-    if (tracking) {
-      setCurrentStageId(tracking.currentStageId);
-    }
-  }, [tracking]);
 
   if (!order || !tracking) {
     return (
@@ -74,7 +69,7 @@ export default function TrackOrderPage() {
   const stages: TrackingStage[] =
     order.serviceOption === "PICKUP" ? PICKUP_STAGES : ON_SITE_STAGES;
 
-  const activeStageId = currentStageId || tracking.currentStageId;
+  const activeStageId = currentStageId;
   const currentStage = stages.find((s) => s.id === activeStageId);
   const currentIndex = stages.findIndex((s) => s.id === activeStageId);
   const isReportReady =
@@ -87,7 +82,7 @@ export default function TrackOrderPage() {
 
   const handleSimulateStageChange = (newStageId: string) => {
     updateTrackingStage(order.id, newStageId);
-    setCurrentStageId(newStageId);
+    setStageOverride(newStageId);
   };
 
   return (

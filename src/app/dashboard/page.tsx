@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   Activity,
@@ -73,20 +74,31 @@ export default function DashboardPage() {
       <FarmerHeader />
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        {/* Welcome Banner */}
-        <section className="mb-8 rounded-3xl bg-gradient-to-br from-[#22C55E] to-[#16A34A] p-6 text-white shadow-xl shadow-[#22C55E]/20 sm:p-8">
+        {/* Welcome Banner with Farmer Avatar */}
+        <section className="mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-[#16A34A] via-[#15803D] to-[#14532D] p-6 text-white shadow-xl shadow-[#16A34A]/20 sm:p-8">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-xl">
-              <p className="text-sm font-semibold text-[#DCFCE7] uppercase tracking-wider">
-                {t.dashboard.greeting}
-              </p>
-              <h1 className="mt-1 text-2xl font-black sm:text-4xl">
-                {t.dashboard.welcome}
-                {firstName ? `, ${firstName}` : ""}
-              </h1>
-              <p className="mt-2 text-xs leading-relaxed text-[#DCFCE7] sm:text-sm">
-                {t.dashboard.subhead}
-              </p>
+            <div className="flex items-center gap-4 max-w-xl">
+              <div className="relative hidden h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-white/40 shadow-md sm:block">
+                <Image
+                  src="/images/indian_farmer_portrait.jpg"
+                  alt="Farmer Profile"
+                  fill
+                  className="object-cover"
+                  sizes="64px"
+                />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-[#DCFCE7] uppercase tracking-wider">
+                  {t.dashboard.greeting}
+                </p>
+                <h1 className="mt-0.5 text-2xl font-black sm:text-3xl">
+                  {t.dashboard.welcome}
+                  {firstName ? `, ${firstName}` : ""}
+                </h1>
+                <p className="mt-1 text-xs leading-relaxed text-[#DCFCE7] sm:text-sm">
+                  {t.dashboard.subhead}
+                </p>
+              </div>
             </div>
 
             {/* Quick Action CTAs */}
@@ -94,7 +106,7 @@ export default function DashboardPage() {
               <Link href="/order/new">
                 <Button
                   size="large"
-                  className="bg-white text-[#16A34A] font-extrabold shadow-md shadow-black/10"
+                  className="bg-white text-[#16A34A] hover:bg-[#F0FDF4] font-black shadow-lg shadow-black/10 transition-all hover:scale-[1.02]"
                 >
                   <Sprout className="mr-2" size={20} strokeWidth={2.5} />
                   <span>{t.dashboard.bookTest}</span>
@@ -103,7 +115,7 @@ export default function DashboardPage() {
               <Link href="/onboarding">
                 <Button
                   size="large"
-                  className="bg-[#15803D] text-white border-2 border-white/60 font-black shadow-md shadow-black/10"
+                  className="bg-white/15 text-white hover:bg-white hover:text-[#16A34A] border-2 border-white/80 font-black shadow-md backdrop-blur-xs transition-all"
                 >
                   <Plus className="mr-2" size={20} strokeWidth={2.5} />
                   <span>{t.dashboard.addPlot}</span>

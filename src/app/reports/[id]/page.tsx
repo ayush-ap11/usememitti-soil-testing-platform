@@ -42,33 +42,25 @@ export default function SoilReportPage() {
   const params = useParams();
   const router = useRouter();
   const { t } = useLanguage();
-  const [report, setReport] = useState<SoilReport | null>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const postReportAd = getPostReportAd();
 
   const reportParam = params.id as string;
 
+  const report: SoilReport | null = (() => {
+    if (!reportParam) return null;
+    if (/^\d+$/.test(reportParam)) {
+      return getReportByOrderId(parseInt(reportParam, 10));
+    }
+    return getReportById(reportParam) || getReportById("REP-2026-101") || null;
+  })();
+
   useEffect(() => {
     if (!getStoredSession()) {
       router.replace("/auth/login");
-      return;
     }
-
-    if (reportParam) {
-      if (/^\d+$/.test(reportParam)) {
-        const rep = getReportByOrderId(parseInt(reportParam, 10));
-        setReport(rep);
-      } else {
-        const rep = getReportById(reportParam);
-        if (rep) {
-          setReport(rep);
-        } else {
-          setReport(getReportById("REP-2026-101") || null);
-        }
-      }
-    }
-  }, [reportParam, router]);
+  }, [router]);
 
   const handleDownloadPdf = async () => {
     if (!report) return;

@@ -35,7 +35,7 @@ export const MOCK_ADS: AdItem[] = [
     sponsorName: "Ministry of Agriculture & Farmers Welfare",
     headline: "PM Krishi Sinchayee & Soil Subsidy 2026",
     description: "Avail up to 50% DBT subsidy on certified micronutrients, bio-fertilizers, and drip irrigation systems.",
-    imageUrl: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=600&q=80",
+    imageUrl: "/images/ads/pm_krishi_subsidy.jpg",
     ctaText: "Check Eligibility",
     tag: "National Agriculture Mission",
     details: {
@@ -72,7 +72,7 @@ export const MOCK_ADS: AdItem[] = [
     sponsorName: "State Bank of India (SBI Agri)",
     headline: "Pre-Approved Kisan Credit Limit up to ₹3 Lakh",
     description: "Get subsidized agricultural credit at 4% interest rate with zero collateral by presenting your soil test certificate.",
-    imageUrl: "https://images.unsplash.com/photo-1592417817098-8f3d69106a54?auto=format&fit=crop&w=600&q=80",
+    imageUrl: "/images/ads/kcc_loan_banner.jpg",
     ctaText: "Apply with Soil Card",
     tag: "Subsidized Agri-Finance",
     details: {
@@ -108,7 +108,7 @@ export const MOCK_ADS: AdItem[] = [
     sponsorName: "Coromandel International Limited",
     headline: "Gromor Ultra Fortified DAP & Zinc Booster",
     description: "Scientifically engineered fertilizer granules with 18% N, 46% P, and 0.5% elemental Zinc for maximum tillering.",
-    imageUrl: "https://images.unsplash.com/photo-1585314062340-f1a5a7c9328d?auto=format&fit=crop&w=600&q=80",
+    imageUrl: "/images/ads/coromandel_fertilizer.jpg",
     ctaText: "Learn More",
     tag: "Fortified Nutrition",
     details: {

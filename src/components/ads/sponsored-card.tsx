@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { AdItem } from "@/lib/mock/ads-data";
 import { AdDetailModal } from "./ad-detail-modal";
 import { ArrowRight, Building2, ExternalLink, Info, Landmark, ShieldCheck, Sparkles } from "lucide-react";
@@ -39,10 +40,12 @@ export function SponsoredCard({ ad, placementName }: SponsoredCardProps) {
           {/* Image & Main Info */}
           <div className="flex items-start gap-4">
             <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-[#F3F1ED] border border-[#E5E4E0]">
-              <img
+              <Image
                 src={ad.imageUrl}
                 alt={ad.headline}
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                fill
+                className="object-cover transition-transform duration-300 group-hover:scale-105"
+                sizes="80px"
               />
             </div>
 

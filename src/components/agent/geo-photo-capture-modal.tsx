@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { AgentJobStep } from "@/lib/mock/agent-store";
 import {
   AlertTriangle,
@@ -130,10 +131,12 @@ export function GeoPhotoCaptureModal({
 
         {/* Photo Viewport */}
         <div className="relative mt-4 aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-inner">
-          <img
+          <Image
             src={selectedPhoto}
             alt={step.label}
-            className="h-full w-full object-cover"
+            fill
+            className="object-cover"
+            sizes="(max-width: 768px) 100vw, 500px"
           />
 
           {/* Live Geotag Stamp in viewport corner */}
@@ -157,17 +160,23 @@ export function GeoPhotoCaptureModal({
           </p>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {SAMPLE_FIELD_PHOTOS.map((img, i) => (
-              <img
+              <div
                 key={i}
-                src={img}
-                alt="Sample"
                 onClick={() => setSelectedPhoto(img)}
-                className={`h-12 w-16 cursor-pointer rounded-lg object-cover border-2 transition-all ${
+                className={`relative h-12 w-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 transition-all ${
                   selectedPhoto === img
                     ? "border-[#22C55E] scale-105"
                     : "border-transparent opacity-70 hover:opacity-100"
                 }`}
-              />
+              >
+                <Image
+                  src={img}
+                  alt="Sample"
+                  fill
+                  className="object-cover"
+                  sizes="64px"
+                />
+              </div>
             ))}
           </div>
         </div>

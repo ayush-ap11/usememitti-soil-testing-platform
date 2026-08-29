@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { VisitPhotoItem } from "@/lib/mock/report-data";
 import { Camera, MapPin, X } from "lucide-react";
 
@@ -28,11 +29,13 @@ export function PhotoStrip({ photos }: PhotoStripProps) {
             onClick={() => setSelectedPhoto(photo)}
             className="group relative cursor-pointer overflow-hidden rounded-2xl border border-[#E5E4E0] bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
           >
-            <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F3F1ED]">
-              <img
+            <div className="relative aspect-4/3 w-full overflow-hidden bg-[#F3F1ED]">
+              <Image
                 src={photo.url}
                 alt={photo.title}
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                fill
+                className="object-cover transition-transform duration-300 group-hover:scale-105"
+                sizes="(max-width: 768px) 100vw, 300px"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
 
@@ -69,15 +72,17 @@ export function PhotoStrip({ photos }: PhotoStripProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative aspect-video w-full bg-black">
-              <img
+              <Image
                 src={selectedPhoto.url}
                 alt={selectedPhoto.title}
-                className="h-full w-full object-cover"
+                fill
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, 500px"
               />
               <button
                 type="button"
                 onClick={() => setSelectedPhoto(null)}
-                className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+                className="absolute top-3 right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
               >
                 <X size={18} />
               </button>

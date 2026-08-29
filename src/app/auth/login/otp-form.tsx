@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Lock } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/i18n/client";
 
@@ -104,9 +104,10 @@ export function OtpForm({
       <button
         type="button"
         onClick={onBack}
-        className="w-full text-center text-xs font-bold text-[#6B7280] hover:text-[#1F2937] transition-colors"
+        className="flex items-center justify-center gap-1.5 w-full text-center text-xs font-bold text-[#6B7280] hover:text-[#1F2937] transition-colors py-2"
       >
-        ← {t.nav.back}
+        <ArrowLeft size={14} />
+        <span>{t.nav.back}</span>
       </button>
     </form>
   );

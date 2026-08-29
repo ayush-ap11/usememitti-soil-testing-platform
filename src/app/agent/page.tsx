@@ -31,11 +31,15 @@ import { Button } from "@/components/ui/button";
 
 export default function AgentJobQueuePage() {
   const { t } = useLanguage();
-  const [jobs, setJobs] = useState<AgentJob[]>([]);
+  const [jobs, setJobs] = useState<AgentJob[]>(() => {
+    if (typeof window !== "undefined") {
+      return getAgentJobs();
+    }
+    return [];
+  });
   const [activeTab, setActiveTab] = useState<"ALL" | "ASSIGNED" | "COMPLETED">("ALL");
 
   useEffect(() => {
-    setJobs(getAgentJobs());
     const unsub = subscribeAgentJobs(() => {
       setJobs([...getAgentJobs()]);
     });

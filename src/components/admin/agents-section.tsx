@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import {
   AdminAgent,
   assignAgentToOrder,
@@ -58,7 +59,7 @@ export function AgentsSection() {
             {agents.filter((a) => a.status === "ON_FIELD").length} Active on Field
           </span>
           <span className="rounded-full bg-[#F3F1ED] px-3 py-1 text-xs font-bold text-[#4B5563]">
-            {agents.length} Registered
+            {agents.length} Total Enrolled
           </span>
         </div>
       </div>
@@ -73,11 +74,15 @@ export function AgentsSection() {
             <div>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={agent.avatarUrl}
-                    alt={agent.name}
-                    className="h-12 w-12 rounded-xl object-cover border border-[#E5E4E0]"
-                  />
+                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#E5E4E0] bg-[#FAF9F6]">
+                    <Image
+                      src={agent.avatarUrl}
+                      alt={agent.name}
+                      fill
+                      className="object-cover"
+                      sizes="48px"
+                    />
+                  </div>
                   <div>
                     <h3 className="text-sm font-bold text-[#1F2937]">{agent.name}</h3>
                     <p className="text-xs text-[#6B7280]">{agent.phone}</p>

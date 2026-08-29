@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import {
   addNewProduct,
   getAdminInventory,
@@ -26,12 +27,17 @@ import {
 import { Button } from "@/components/ui/button";
 
 export function MarketplaceSection() {
-  const [products, setProducts] = useState<Product[]>(() => getAdminInventory());
-  const [activeSubTab, setActiveSubTab] = useState<"USEME" | "THIRD_PARTY" | "AFFILIATE">("USEME");
+  const [products, setProducts] = useState<Product[]>(() => {
+    if (typeof window !== "undefined") {
+      return [...getAdminInventory()];
+    }
+    return [];
+  });
+  const [activeSubTab, setActiveSubTab] = useState<"USEME_OWN" | "THIRD_PARTY" | "AFFILIATE">("USEME_OWN");
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [createSuccess, setCreateSuccess] = useState(false);
 
-  // Form State for new product
+  // New Product Form State
   const [name, setName] = useState("");
   const [category, setCategory] = useState<ProductCategory>("FERTILIZERS");
   const [price, setPrice] = useState("450");
@@ -42,7 +48,6 @@ export function MarketplaceSection() {
   const [targetDeficiency, setTargetDeficiency] = useState("Nitrogen Deficiency");
 
   useEffect(() => {
-    setProducts([...getAdminInventory()]);
     const unsub = subscribeAdminStore(() => {
       setProducts([...getAdminInventory()]);
     });
@@ -137,7 +142,7 @@ export function MarketplaceSection() {
       </div>
 
       {/* 1. USEME DIRECT INVENTORY */}
-      {activeSubTab === "USEME" && (
+      {activeSubTab === "USEME_OWN" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-xs text-[#6B7280]">
@@ -162,11 +167,15 @@ export function MarketplaceSection() {
                   <tr key={p.id} className="transition-colors hover:bg-[#FAF9F6]">
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
-                        <img
-                          src={p.imageUrl}
-                          alt={p.name}
-                          className="h-10 w-10 rounded-lg object-cover border border-[#E5E4E0]"
-                        />
+                        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#E5E4E0] bg-[#FAF9F6]">
+                          <Image
+                            src={p.imageUrl}
+                            alt={p.name}
+                            fill
+                            className="object-cover"
+                            sizes="40px"
+                          />
+                        </div>
                         <div>
                           <p className="font-bold text-[#1F2937]">{p.name}</p>
                           <p className="text-[11px] text-[#6B7280]">Unit: {p.unit}</p>
