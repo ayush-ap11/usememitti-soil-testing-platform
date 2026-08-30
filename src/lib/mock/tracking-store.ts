@@ -50,8 +50,12 @@ function saveStoredSessions(sessions: Record<number, LiveTrackingSession>) {
   if (typeof window !== "undefined") {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
-      // Dispatch custom event for real-time reactivity across components
-      window.dispatchEvent(new CustomEvent("useme:tracking_updated"));
+      // Dispatch custom event asynchronously for decoupled real-time reactivity
+      setTimeout(() => {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("useme:tracking_updated"));
+        }
+      }, 0);
     } catch (e) {
       console.error("Failed to save tracking sessions:", e);
     }
@@ -155,10 +159,15 @@ export function resetLiveTrackingSession(orderId: number): LiveTrackingSession {
 }
 
 /**
- * Returns any order that is currently in "en_route" stage for floating widget
+ * Returns any soil test tracking session that is currently active for the floating widget
  */
 export function getActiveEnRouteSession(): LiveTrackingSession | null {
   const sessions = getStoredSessions();
-  const enRoute = Object.values(sessions).find((s) => s.stage === "en_route");
-  return enRoute || null;
+  const active = Object.values(sessions).find(
+    (s) => s.stage === "en_route" || s.stage === "finding" || s.stage === "assigned" || s.stage === "arrived" || s.stage === "testing"
+  );
+  if (active) return active;
+
+  // Default to active soil testing journey (order 101)
+  return getOrCreateLiveTrackingSession(101);
 }

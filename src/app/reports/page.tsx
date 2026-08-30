@@ -4,19 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Calendar,
-  ChevronRight,
   Download,
   Eye,
-  FileCheck2,
-  FileText,
-  MapPin,
-  Package,
   Plus,
-  RotateCcw,
-  Sparkles,
-  Sprout,
-  Tractor,
 } from "lucide-react";
 import { FarmerHeader } from "@/components/farmer-header";
 import { Button } from "@/components/ui/button";
@@ -26,14 +16,15 @@ import { generateSoilReportPdf } from "@/lib/pdf/generate-report-pdf";
 
 export default function ReportsIndexPage() {
   const { t } = useLanguage();
-  const [reports] = useState<SoilReport[]>(() => {
-    if (typeof window !== "undefined") {
-      return getAllReports();
-    }
-    return [];
-  });
+  const [reports, setReports] = useState<SoilReport[]>([]);
+  const [mounted, setMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setReports(getAllReports());
+    setMounted(true);
+  }, []);
 
   const filtered = reports.filter((rep) => {
     return (
@@ -97,53 +88,64 @@ export default function ReportsIndexPage() {
         </div>
 
         {/* Reports List */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((rep) => (
-            <div
-              key={rep.id}
-              className="flex flex-col justify-between rounded-3xl border border-[#E5E4E0] bg-white p-5 shadow-md shadow-[#000000]/5 sm:p-6"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="rounded-md bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-bold text-[#16A34A] border border-[#86EFAC]">
-                    {t.reports.healthScore}: {rep.overallScore}/100
-                  </span>
-                  <span className="text-xs font-mono text-[#6B7280]">
-                    #{rep.id}
-                  </span>
+        {!mounted ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-48 animate-pulse rounded-3xl border border-[#E5E4E0] bg-white p-5 shadow-xs"
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((rep) => (
+              <div
+                key={rep.id}
+                className="flex flex-col justify-between rounded-3xl border border-[#E5E4E0] bg-white p-5 shadow-md shadow-[#000000]/5 sm:p-6"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-md bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-bold text-[#16A34A] border border-[#86EFAC]">
+                      {t.reports.healthScore}: {rep.overallScore}/100
+                    </span>
+                    <span className="text-xs font-mono text-[#6B7280]">
+                      #{rep.id}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-3 text-base font-bold text-[#1F2937]">
+                    {rep.plotName}
+                  </h3>
+                  <p className="text-xs text-[#6B7280]">
+                    {rep.packageName} • {rep.reportDate}
+                  </p>
+                  <p className="text-[11px] text-[#4B5563] mt-1">
+                    {rep.farmerName} • {rep.farmerVillage}
+                  </p>
                 </div>
 
-                <h3 className="mt-3 text-base font-bold text-[#1F2937]">
-                  {rep.plotName}
-                </h3>
-                <p className="text-xs text-[#6B7280]">
-                  {rep.packageName} • {rep.reportDate}
-                </p>
-                <p className="text-[11px] text-[#4B5563] mt-1">
-                  {rep.farmerName} • {rep.farmerVillage}
-                </p>
+                <div className="mt-5 flex gap-2 border-t border-[#F3F1ED] pt-3">
+                  <Link href={`/reports/${rep.id}`} className="flex-1">
+                    <Button size="small" fullWidth className="bg-[#22C55E] text-white">
+                      <Eye size={14} className="mr-1.5" />
+                      <span>{t.reports.viewReport}</span>
+                    </Button>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadPdf(rep)}
+                    disabled={downloadingId === rep.id}
+                    className="flex items-center justify-center rounded-xl bg-[#DCFCE7] px-3 py-2 text-xs font-bold text-[#16A34A] border border-[#86EFAC] cursor-pointer"
+                    title={t.reports.downloadPdf}
+                  >
+                    <Download size={15} />
+                  </button>
+                </div>
               </div>
-
-              <div className="mt-5 flex gap-2 border-t border-[#F3F1ED] pt-3">
-                <Link href={`/reports/${rep.id}`} className="flex-1">
-                  <Button size="small" fullWidth className="bg-[#22C55E] text-white">
-                    <Eye size={14} className="mr-1.5" />
-                    <span>{t.reports.viewReport}</span>
-                  </Button>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => handleDownloadPdf(rep)}
-                  disabled={downloadingId === rep.id}
-                  className="flex items-center justify-center rounded-xl bg-[#DCFCE7] px-3 py-2 text-xs font-bold text-[#16A34A] border border-[#86EFAC]"
-                  title={t.reports.downloadPdf}
-                >
-                  <Download size={15} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </main>
     </div>
   );

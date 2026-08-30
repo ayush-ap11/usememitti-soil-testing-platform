@@ -1,16 +1,63 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowRight, Compass, MapPin, Navigation, Radio, Tractor } from "lucide-react";
+import { useEffect, useRef } from "react";
+import maplibregl from "maplibre-gl";
+import { ArrowRight, MapPin, Navigation } from "lucide-react";
 import { MapView } from "@/components/maps/map-view";
 
 export function StaticMap({
   plotName = "My Farmland Plot",
   agentName = "Agent Vikram Sharma",
+  origin = { lat: 28.9800, lng: 77.7000 },
+  destination = { lat: 28.9890, lng: 77.7120 },
 }: {
   plotName?: string;
   agentName?: string;
+  origin?: { lat: number; lng: number };
+  destination?: { lat: number; lng: number };
 }) {
+  const mapRef = useRef<maplibregl.Map | null>(null);
+
+  const handleMapReady = (map: maplibregl.Map) => {
+    mapRef.current = map;
+
+    // Agent Marker
+    const agentEl = document.createElement("div");
+    agentEl.className = "flex flex-col items-center pointer-events-none -translate-y-1/2";
+    agentEl.innerHTML = `
+      <div class="mb-1 rounded-xl bg-white px-2 py-0.5 text-center shadow-lg border border-[#FDE68A] whitespace-nowrap">
+        <div class="flex items-center gap-1 text-[9px] font-black text-[#B45309]">
+          <span>${agentName}</span>
+        </div>
+      </div>
+      <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[#F59E0B] text-white shadow-xl shadow-[#F59E0B]/40 border-2 border-white">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+      </div>
+    `;
+
+    new maplibregl.Marker({ element: agentEl, anchor: "center" })
+      .setLngLat([origin.lng, origin.lat])
+      .addTo(map);
+
+    // Plot Pin
+    const plotEl = document.createElement("div");
+    plotEl.className = "flex flex-col items-center pointer-events-none -translate-y-1/2";
+    plotEl.innerHTML = `
+      <div class="mb-1 rounded-xl bg-white px-2 py-0.5 text-center shadow-lg border border-[#86EFAC] whitespace-nowrap">
+        <div class="flex items-center gap-1 text-[9px] font-black text-[#16A34A]">
+          <span>${plotName}</span>
+        </div>
+      </div>
+      <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[#22C55E] text-white shadow-xl shadow-[#22C55E]/40 border-2 border-white animate-bounce">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      </div>
+    `;
+
+    new maplibregl.Marker({ element: plotEl, anchor: "bottom" })
+      .setLngLat([destination.lng, destination.lat])
+      .addTo(map);
+  };
+
   return (
     <MapView
       title="Live Field Navigation"
@@ -18,78 +65,14 @@ export function StaticMap({
       badgeText="Live Route Active"
       badgeColor="green"
       className="h-64 sm:h-72"
+      center={origin}
+      onMapReady={handleMapReady}
+      routeCoordinates={[
+        origin,
+        { lat: (origin.lat + destination.lat) / 2 + 0.002, lng: (origin.lng + destination.lng) / 2 - 0.001 },
+        destination,
+      ]}
     >
-      {/* Route SVG Overlay */}
-      <svg viewBox="0 0 800 450" className="pointer-events-none absolute inset-0 h-full w-full z-10">
-        <defs>
-          <linearGradient id="staticRouteGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#F59E0B" />
-            <stop offset="50%" stopColor="#22C55E" />
-            <stop offset="100%" stopColor="#16A34A" />
-          </linearGradient>
-        </defs>
-
-        <path
-          d="M 140 360 L 220 280 Q 320 220 480 180 T 680 90"
-          fill="none"
-          stroke="#22C55E"
-          strokeWidth="10"
-          strokeLinecap="round"
-          opacity="0.3"
-        />
-        <path
-          d="M 140 360 L 220 280 Q 320 220 480 180 T 680 90"
-          fill="none"
-          stroke="url(#staticRouteGlow)"
-          strokeWidth="5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M 140 360 L 220 280 Q 320 220 480 180 T 680 90"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="2.5"
-          strokeDasharray="10 8"
-          strokeLinecap="round"
-          className="animate-pulse"
-        />
-      </svg>
-
-      {/* Agent Marker */}
-      <div
-        className="absolute z-20 flex flex-col items-center -translate-x-1/2 -translate-y-1/2"
-        style={{ left: "18%", top: "80%" }}
-      >
-        <div className="mb-1 rounded-xl bg-white px-2.5 py-1 text-center shadow-lg border border-[#FDE68A] whitespace-nowrap">
-          <div className="flex items-center gap-1 text-[10px] font-black text-[#B45309]">
-            <Navigation size={11} className="text-[#F59E0B] fill-[#F59E0B]" />
-            <span>{agentName}</span>
-          </div>
-          <p className="text-[9px] font-bold text-[#6B7280]">Speed: 28 km/h</p>
-        </div>
-
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F59E0B] text-white shadow-xl shadow-[#F59E0B]/40 border-2 border-white">
-          <Navigation size={18} strokeWidth={2.5} className="rotate-45" />
-        </div>
-      </div>
-
-      {/* Plot Pin */}
-      <div
-        className="absolute z-20 flex flex-col items-center -translate-x-1/2 -translate-y-1/2"
-        style={{ left: "85%", top: "20%" }}
-      >
-        <div className="mb-1 rounded-xl bg-white px-2.5 py-1 text-center shadow-lg border border-[#86EFAC] whitespace-nowrap">
-          <div className="flex items-center gap-1 text-[10px] font-black text-[#16A34A]">
-            <MapPin size={11} className="fill-[#16A34A]" />
-            <span>Destination: {plotName}</span>
-          </div>
-        </div>
-
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#22C55E] text-white shadow-xl shadow-[#22C55E]/40 border-2 border-white animate-bounce">
-          <MapPin size={20} strokeWidth={2.5} />
-        </div>
-      </div>
-
       {/* Direction status pill */}
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 rounded-full bg-white/95 px-4 py-1.5 shadow-xl border border-[#E5E4E0] text-xs font-black text-[#1F2937] backdrop-blur-xs whitespace-nowrap">
         <span className="h-2 w-2 rounded-full bg-[#22C55E] animate-pulse" />

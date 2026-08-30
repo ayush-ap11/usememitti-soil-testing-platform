@@ -24,7 +24,7 @@ export function StatusBadge({
           <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#22C55E]" />
         </span>
       ) : null}
-      {label}
+      <span suppressHydrationWarning>{label}</span>
     </div>
   );
 }

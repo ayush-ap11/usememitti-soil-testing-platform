@@ -297,11 +297,11 @@ export default function NewOrderPage() {
   const selectedPlot = plots.find((p) => p.id === selectedPlotId);
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] pb-24">
+    <div className="min-h-screen bg-[#FAF9F6] pb-24 w-full max-w-full overflow-x-hidden">
       <FarmerHeader />
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <div className="mb-6">
+      <main className="mx-auto max-w-6xl px-3 sm:px-6 sm:py-8 lg:px-8 w-full max-w-full min-w-0">
+        <div className="mb-6 w-full min-w-0">
           <StepIndicator current={step} />
         </div>
 
@@ -312,9 +312,9 @@ export default function NewOrderPage() {
         ) : null}
 
         {/* --- 2-COLUMN DESKTOP SPLIT --- */}
-        <div className={step !== "confirm" ? "grid gap-8 lg:grid-cols-12" : "max-w-xl mx-auto"}>
+        <div className={step !== "confirm" ? "grid gap-8 lg:grid-cols-12 w-full min-w-0 max-w-full" : "max-w-xl mx-auto w-full min-w-0 max-w-full"}>
           {/* Left / Main Wizard Panel */}
-          <div className={step !== "confirm" ? "lg:col-span-7" : ""}>
+          <div className={step !== "confirm" ? "lg:col-span-7 w-full min-w-0 max-w-full" : "w-full min-w-0 max-w-full"}>
             {step === "plot" ? (
               <SelectPlotStep
                 plots={plots}

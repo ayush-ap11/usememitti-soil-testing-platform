@@ -145,46 +145,52 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Quick Metrics Bar (3 Frosted Glass Stat Pills) */}
-          <div className="relative z-10 mt-6 grid grid-cols-3 gap-3 border-t border-white/20 pt-6">
-            <div className="flex items-center gap-3 rounded-2xl bg-white/10 hover:bg-white/15 p-3 backdrop-blur-md border border-white/20 transition-colors shadow-inner">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-[#FEF08A] shadow-xs">
-                <Tractor size={20} />
+          {/* Quick Metrics Bar (3 Responsive Frosted Glass Stat Cards) */}
+          <div className="relative z-10 mt-6 grid grid-cols-3 gap-2 sm:gap-3 border-t border-white/20 pt-5 sm:pt-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5 sm:gap-3 rounded-2xl bg-white/10 hover:bg-white/15 p-2 sm:p-3 backdrop-blur-md border border-white/20 transition-colors shadow-inner min-w-0">
+              <div className="flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-[#FEF08A] shadow-xs">
+                <Tractor size={15} className="sm:hidden" />
+                <Tractor size={20} className="hidden sm:block" />
               </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#DCFCE7]/90">
-                  {t.dashboard.plots}
+              <div className="min-w-0 flex-1">
+                <p className="text-[8px] sm:text-[10px] font-bold uppercase tracking-wider text-[#DCFCE7]/90 leading-tight">
+                  Plots
                 </p>
-                <p className="text-base font-black text-white sm:text-lg">
-                  {plots.length} Registered
+                <p className="text-xs sm:text-base font-black text-white leading-tight mt-0.5 break-words">
+                  <span className="text-sm sm:text-base font-black">{plots.length}</span>{" "}
+                  <span className="text-[10px] sm:text-xs font-semibold opacity-90">Registered</span>
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 rounded-2xl bg-white/10 hover:bg-white/15 p-3 backdrop-blur-md border border-white/20 transition-colors shadow-inner">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-[#93C5FD] shadow-xs">
-                <Truck size={20} />
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5 sm:gap-3 rounded-2xl bg-white/10 hover:bg-white/15 p-2 sm:p-3 backdrop-blur-md border border-white/20 transition-colors shadow-inner min-w-0">
+              <div className="flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-[#93C5FD] shadow-xs">
+                <Truck size={15} className="sm:hidden" />
+                <Truck size={20} className="hidden sm:block" />
               </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#DCFCE7]/90">
+              <div className="min-w-0 flex-1">
+                <p className="text-[8px] sm:text-[10px] font-bold uppercase tracking-wider text-[#DCFCE7]/90 leading-tight">
                   In Progress
                 </p>
-                <p className="text-base font-black text-white sm:text-lg">
-                  {activeOrders.length} Samples
+                <p className="text-xs sm:text-base font-black text-white leading-tight mt-0.5 break-words">
+                  <span className="text-sm sm:text-base font-black">{activeOrders.length}</span>{" "}
+                  <span className="text-[10px] sm:text-xs font-semibold opacity-90">Samples</span>
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 rounded-2xl bg-white/10 hover:bg-white/15 p-3 backdrop-blur-md border border-white/20 transition-colors shadow-inner">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-[#86EFAC] shadow-xs">
-                <FileCheck2 size={20} />
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5 sm:gap-3 rounded-2xl bg-white/10 hover:bg-white/15 p-2 sm:p-3 backdrop-blur-md border border-white/20 transition-colors shadow-inner min-w-0">
+              <div className="flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-[#86EFAC] shadow-xs">
+                <FileCheck2 size={15} className="sm:hidden" />
+                <FileCheck2 size={20} className="hidden sm:block" />
               </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#DCFCE7]/90">
-                  Verified Reports
+              <div className="min-w-0 flex-1">
+                <p className="text-[8px] sm:text-[10px] font-bold uppercase tracking-wider text-[#DCFCE7]/90 leading-tight">
+                  Reports
                 </p>
-                <p className="text-base font-black text-white sm:text-lg">
-                  {reports.length} Ready
+                <p className="text-xs sm:text-base font-black text-white leading-tight mt-0.5 break-words">
+                  <span className="text-sm sm:text-base font-black">{reports.length}</span>{" "}
+                  <span className="text-[10px] sm:text-xs font-semibold opacity-90">Ready</span>
                 </p>
               </div>
             </div>

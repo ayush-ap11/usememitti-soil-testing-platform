@@ -67,19 +67,39 @@ export function PlotStep({
   }
 
   function handleUseCurrentLocation() {
-    if (!navigator.geolocation) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
     setIsLocating(true);
+
+    const applyPosition = (pos: GeolocationPosition) => {
+      setData((prev) => ({
+        ...prev,
+        lat: +pos.coords.latitude.toFixed(6),
+        lng: +pos.coords.longitude.toFixed(6),
+      }));
+      setIsLocating(false);
+    };
+
+    // Attempt 1: High Accuracy GPS (6s timeout)
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setData((prev) => ({
-          ...prev,
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        }));
-        setIsLocating(false);
+      applyPosition,
+      (err) => {
+        // Attempt 2: Standard Accuracy fallback with cached location (8s timeout)
+        navigator.geolocation.getCurrentPosition(
+          applyPosition,
+          (fallbackErr) => {
+            console.info("Using standard farm plot coordinates (GPS unavailable)");
+            // Graceful fallback to default plot location
+            setData((prev) => ({
+              ...prev,
+              lat: prev.lat || 28.9845,
+              lng: prev.lng || 77.7064,
+            }));
+            setIsLocating(false);
+          },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+        );
       },
-      () => setIsLocating(false),
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
     );
   }
 

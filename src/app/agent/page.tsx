@@ -58,7 +58,7 @@ export default function AgentJobQueuePage() {
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {/* Agent Role Hero Header */}
-        <div className="relative mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E293B] via-[#0F172A] to-[#1E293B] p-6 text-white shadow-xl shadow-black/10 sm:p-8">
+        <div className="relative mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-[#14532D] via-[#166534] to-[#15803D] p-6 text-white shadow-xl shadow-emerald-950/15 border border-emerald-500/30 sm:p-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-xl">
               <div className="flex items-center gap-2 text-xs font-bold text-[#86EFAC] uppercase tracking-wider">

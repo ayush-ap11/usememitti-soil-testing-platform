@@ -1,18 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
+import maplibregl from "maplibre-gl";
 import {
   Compass,
   Crosshair,
   Layers,
-  MapPin,
-  Navigation,
   Plus,
   Radio,
-  ShieldCheck,
-  Sparkles,
-  Tractor,
 } from "lucide-react";
+import { createMapInstance, switchMapStyle, MapStyleType } from "@/lib/maps/map-sdk";
 
 export interface MapPickerProps {
   value: { lat: number; lng: number };
@@ -35,167 +32,254 @@ export function MapPicker({
   onConfirm,
   className = "",
 }: MapPickerProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<maplibregl.Map | null>(null);
+  const markerRef = useRef<maplibregl.Marker | null>(null);
   const [zoomLevel, setZoomLevel] = useState(16);
-  const [mapMode, setMapMode] = useState<"SATELLITE" | "TERRAIN">("SATELLITE");
+  const [mapMode, setMapMode] = useState<MapStyleType>("VECTOR");
+  const [locatingInternal, setLocatingInternal] = useState(false);
 
-  // Derived pin position from coordinates
-  const latOffset = (value.lat - 28.98) * 1000;
-  const lngOffset = (value.lng - 77.70) * 1000;
-  const pinPosition = {
-    x: Math.max(15, Math.min(85, 50 + lngOffset * 3)),
-    y: Math.max(15, Math.min(85, 50 - latOffset * 3)),
-  };
+  // Initialize Map
+  useEffect(() => {
+    if (!mapContainerRef.current) return;
 
-  const handleMapClick = (coords: { lat: number; lng: number }) => {
-    onChange(coords);
-  };
+    const initialCenter: [number, number] = [
+      value.lng || DEFAULT_CENTER.lng,
+      value.lat || DEFAULT_CENTER.lat,
+    ];
 
-  const handleDirectClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const clickX = ((e.clientX - rect.left) / rect.width) * 100;
-    const clickY = ((e.clientY - rect.top) / rect.height) * 100;
+    const map = createMapInstance({
+      container: mapContainerRef.current,
+      center: initialCenter,
+      zoom: 16,
+      styleType: mapMode,
+      interactive: true,
+    });
 
-    const newLat = +(28.9845 + (50 - clickY) * 0.0004).toFixed(6);
-    const newLng = +(77.7064 + (clickX - 50) * 0.0004).toFixed(6);
+    mapInstanceRef.current = map;
 
-    onChange({ lat: newLat, lng: newLng });
-  };
+    // Track zoom level changes
+    map.on("zoom", () => {
+      setZoomLevel(Math.round(map.getZoom()));
+    });
 
-  const handleCurrentLocationClick = () => {
-    if (onUseCurrentLocation) {
-      onUseCurrentLocation();
-    } else {
-      if (typeof navigator !== "undefined" && navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            onChange({
-              lat: +pos.coords.latitude.toFixed(6),
-              lng: +pos.coords.longitude.toFixed(6),
-            });
-          },
-          () => {
-            onChange({ lat: 28.9845, lng: 77.7064 });
-          },
-          { enableHighAccuracy: true }
-        );
+    // Ensure map tiles resize and fill 100% on load and container change
+    map.on("load", () => {
+      map.resize();
+    });
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && mapContainerRef.current) {
+      resizeObserver = new ResizeObserver(() => {
+        map.resize();
+      });
+      resizeObserver.observe(mapContainerRef.current);
+    }
+
+    // Custom Marker Element
+    const el = document.createElement("div");
+    el.className = "flex flex-col items-center pointer-events-none -translate-y-1/2";
+    el.innerHTML = `
+      <div class="mb-1 rounded-xl bg-white px-2.5 py-1 text-center shadow-xl border border-[#86EFAC] whitespace-nowrap text-[#1F2937]">
+        <div class="flex items-center gap-1 text-[10px] font-black text-[#16A34A]">
+          <span>Selected Farmland Plot Pin</span>
+        </div>
+      </div>
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[#22C55E] text-white shadow-xl shadow-[#22C55E]/40 border-2 border-white animate-bounce">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+      </div>
+    `;
+
+    const marker = new maplibregl.Marker({
+      element: el,
+      draggable: true,
+      anchor: "bottom",
+    })
+      .setLngLat(initialCenter)
+      .addTo(map);
+
+    markerRef.current = marker;
+
+    // Handle Marker Drag
+    marker.on("dragend", () => {
+      const lngLat = marker.getLngLat();
+      onChange({
+        lat: +lngLat.lat.toFixed(6),
+        lng: +lngLat.lng.toFixed(6),
+      });
+    });
+
+    // Handle Map Click to reposition pin
+    map.on("click", (e) => {
+      const { lng, lat } = e.lngLat;
+      marker.setLngLat([lng, lat]);
+      onChange({
+        lat: +lat.toFixed(6),
+        lng: +lng.toFixed(6),
+      });
+    });
+
+    return () => {
+      if (resizeObserver) {
+        resizeObserver.disconnect();
       }
+      marker.remove();
+      map.remove();
+      mapInstanceRef.current = null;
+      markerRef.current = null;
+    };
+  }, []); // Run once on mount
+
+  // Sync external value coordinate changes to marker & map
+  useEffect(() => {
+    if (!mapInstanceRef.current || !markerRef.current) return;
+    const currentMarkerLngLat = markerRef.current.getLngLat();
+    const isDifferent =
+      Math.abs(currentMarkerLngLat.lat - value.lat) > 0.00001 ||
+      Math.abs(currentMarkerLngLat.lng - value.lng) > 0.00001;
+
+    if (isDifferent) {
+      markerRef.current.setLngLat([value.lng, value.lat]);
+      mapInstanceRef.current.flyTo({
+        center: [value.lng, value.lat],
+        essential: true,
+      });
+    }
+  }, [value.lat, value.lng]);
+
+  // Handle Layer Toggle (Vector / Satellite)
+  const toggleMapMode = useCallback(() => {
+    const nextMode: MapStyleType = mapMode === "SATELLITE" ? "VECTOR" : "SATELLITE";
+    setMapMode(nextMode);
+    if (mapInstanceRef.current) {
+      switchMapStyle(mapInstanceRef.current, nextMode);
+    }
+  }, [mapMode]);
+
+  // Zoom In / Out Handlers
+  const handleZoomIn = () => {
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.zoomIn();
     }
   };
 
+  const handleZoomOut = () => {
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.zoomOut();
+    }
+  };
+
+  // High-accuracy live GPS location detection with automatic fallback
+  const handleCurrentLocationClick = () => {
+    if (typeof navigator !== "undefined" && navigator.geolocation) {
+      setLocatingInternal(true);
+
+      const applyPosition = (pos: GeolocationPosition) => {
+        setLocatingInternal(false);
+        const liveCoords = {
+          lat: +pos.coords.latitude.toFixed(6),
+          lng: +pos.coords.longitude.toFixed(6),
+        };
+
+        // Immediately update parent form state
+        onChange(liveCoords);
+
+        // Update marker and pan map
+        if (markerRef.current) {
+          markerRef.current.setLngLat([liveCoords.lng, liveCoords.lat]);
+        }
+        if (mapInstanceRef.current) {
+          mapInstanceRef.current.flyTo({
+            center: [liveCoords.lng, liveCoords.lat],
+            zoom: 17,
+            essential: true,
+          });
+        }
+
+        if (onUseCurrentLocation) {
+          onUseCurrentLocation();
+        }
+      };
+
+      // Attempt 1: High Accuracy GPS (6s timeout)
+      navigator.geolocation.getCurrentPosition(
+        applyPosition,
+        (err) => {
+          // Attempt 2: Standard Accuracy fallback with cached location (8s timeout)
+          navigator.geolocation.getCurrentPosition(
+            applyPosition,
+            (fallbackErr) => {
+              setLocatingInternal(false);
+              console.info("Using standard farm plot coordinates (GPS unavailable)");
+              if (onUseCurrentLocation) {
+                onUseCurrentLocation();
+              }
+            },
+            { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+          );
+        },
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
+      );
+    } else if (onUseCurrentLocation) {
+      onUseCurrentLocation();
+    }
+  };
+
+  const isLocatingActive = isLocating || locatingInternal;
+
   return (
-    <div className={`relative flex flex-col overflow-hidden rounded-3xl border-2 border-[#E5E4E0] bg-[#FAF9F6] shadow-sm ${className}`}>
+    <div
+      className={`relative flex flex-col overflow-hidden rounded-3xl border-2 border-[#E5E4E0] bg-[#FAF9F6] shadow-sm ${className}`}
+    >
       {/* Top Map Control Bar */}
-      <div className="flex items-center justify-between border-b border-[#E5E4E0] bg-white px-4 py-2.5 z-10 text-xs">
-        <div className="flex items-center gap-2">
-          <span className="flex h-2.5 w-2.5 rounded-full bg-[#22C55E] animate-pulse" />
-          <span className="font-extrabold text-[#1F2937]">Farmland GPS Grid</span>
-          <span className="rounded-md bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-black text-[#16A34A] border border-[#86EFAC]">
-            GPS Precision Active
+      <div className="flex items-center justify-between gap-1.5 border-b border-[#E5E4E0] bg-white px-3 sm:px-4 py-2 sm:py-2.5 z-10 text-xs">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <span className="flex h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#22C55E] animate-pulse shrink-0" />
+          <span className="font-extrabold text-[#1F2937] text-[11px] sm:text-xs truncate">Farmland GPS</span>
+          <span className="hidden xs:inline-block rounded-md bg-[#DCFCE7] px-1.5 py-0.5 text-[9px] sm:text-[10px] font-black text-[#16A34A] border border-[#86EFAC] shrink-0">
+            Live
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* MOBILE ONLY Controls: Terrain/Vector toggle + Zoom buttons (Hidden on Web/Desktop) */}
+        <div className="flex sm:hidden items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setMapMode(mapMode === "SATELLITE" ? "TERRAIN" : "SATELLITE")}
-            className="flex items-center gap-1 rounded-lg border border-[#E5E4E0] bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-bold text-[#4B5563] hover:bg-[#F3F1ED]"
+            onClick={toggleMapMode}
+            className="flex items-center gap-1 rounded-lg border border-[#E5E4E0] bg-[#FAF9F6] px-1.5 py-1 text-[10px] font-bold text-[#4B5563] hover:bg-[#F3F1ED] transition-colors cursor-pointer"
           >
-            <Layers size={13} className="text-[#16A34A]" />
-            <span>{mapMode === "SATELLITE" ? "Satellite" : "Terrain"}</span>
+            <Layers size={11} className="text-[#16A34A]" />
+            <span>{mapMode === "SATELLITE" ? "Satellite" : "Vector"}</span>
           </button>
 
-          <div className="flex items-center rounded-lg border border-[#E5E4E0] bg-[#FAF9F6] text-xs font-bold text-[#1F2937]">
+          <div className="flex items-center rounded-lg border border-[#E5E4E0] bg-[#FAF9F6] text-xs font-bold text-[#1F2937] overflow-hidden">
             <button
               type="button"
-              onClick={() => setZoomLevel((z) => Math.min(19, z + 1))}
-              className="px-2 py-1 hover:bg-[#E5E4E0]"
+              onClick={handleZoomIn}
+              className="px-1.5 py-0.5 hover:bg-[#E5E4E0] transition-colors cursor-pointer"
               title="Zoom in"
             >
               +
             </button>
-            <span className="px-1 text-[10px] text-[#6B7280]">{zoomLevel}x</span>
+            <span className="px-1 text-[9px] text-[#6B7280]">{zoomLevel}z</span>
             <button
               type="button"
-              onClick={() => setZoomLevel((z) => Math.max(13, z - 1))}
-              className="px-2 py-1 hover:bg-[#E5E4E0]"
+              onClick={handleZoomOut}
+              className="px-1.5 py-0.5 hover:bg-[#E5E4E0] transition-colors cursor-pointer"
               title="Zoom out"
             >
-              -
+              −
             </button>
           </div>
         </div>
       </div>
 
-      {/* Interactive Map Canvas Container */}
-      <div
-        ref={containerRef}
-        onClick={handleDirectClick}
-        className="relative h-72 sm:h-80 w-full cursor-crosshair overflow-hidden select-none bg-[#1E293B]"
-      >
-        <svg viewBox="0 0 800 500" className="h-full w-full object-cover">
-          <defs>
-            <pattern id="cropPattern1" width="30" height="30" patternUnits="userSpaceOnUse">
-              <rect width="30" height="30" fill={mapMode === "SATELLITE" ? "#1E3A2F" : "#DCFCE7"} />
-              <path d="M 0 15 L 30 15 M 15 0 L 15 30" stroke={mapMode === "SATELLITE" ? "#2D5A47" : "#BBF7D0"} strokeWidth="1" />
-              <circle cx="15" cy="15" r="2" fill={mapMode === "SATELLITE" ? "#4ADE80" : "#22C55E"} opacity="0.6" />
-            </pattern>
-            <pattern id="cropPattern2" width="25" height="25" patternUnits="userSpaceOnUse">
-              <rect width="25" height="25" fill={mapMode === "SATELLITE" ? "#2B261D" : "#FEF3C7"} />
-              <path d="M 0 0 L 25 25 M 25 0 L 0 25" stroke={mapMode === "SATELLITE" ? "#423B2D" : "#FDE68A"} strokeWidth="0.8" />
-            </pattern>
-          </defs>
-
-          {/* Farmland Parcels */}
-          <rect x="10" y="10" width="240" height="180" fill="url(#cropPattern1)" rx="8" stroke="#4ADE80" strokeWidth="1.5" />
-          <rect x="270" y="10" width="300" height="150" fill="url(#cropPattern2)" rx="8" stroke="#FBBF24" strokeWidth="1.5" />
-          <rect x="590" y="10" width="200" height="220" fill="url(#cropPattern1)" rx="8" stroke="#34D399" strokeWidth="1.5" />
-          <rect x="10" y="210" width="320" height="280" fill="url(#cropPattern2)" rx="8" stroke="#FBBF24" strokeWidth="1.5" />
-          <rect x="350" y="180" width="220" height="310" fill="url(#cropPattern1)" rx="8" stroke="#4ADE80" strokeWidth="1.5" />
-          <rect x="590" y="250" width="200" height="240" fill="url(#cropPattern1)" rx="8" stroke="#4ADE80" strokeWidth="1.5" />
-
-          {/* Irrigation Stream */}
-          <path d="M 0 200 Q 250 190 450 200 T 800 170" fill="none" stroke="#38BDF8" strokeWidth="10" strokeLinecap="round" opacity="0.85" />
-          <path d="M 0 200 Q 250 190 450 200 T 800 170" fill="none" stroke="#BAE6FD" strokeWidth="3" strokeDasharray="8 6" />
-
-          {/* Village Farm Roads */}
-          <path d="M 255 0 L 255 500" stroke="#CBD5E1" strokeWidth="14" fill="none" />
-          <path d="M 255 0 L 255 500" stroke="#94A3B8" strokeWidth="10" fill="none" strokeDasharray="16 8" />
-          <path d="M 0 350 L 800 350" stroke="#CBD5E1" strokeWidth="14" fill="none" />
-          <path d="M 0 350 L 800 350" stroke="#94A3B8" strokeWidth="10" fill="none" strokeDasharray="16 8" />
-        </svg>
-
-        {/* --- EXACT PLOT LOCATION PIN (INTERACTIVE) --- */}
-        <div
-          className="absolute -translate-x-1/2 -translate-y-full pointer-events-none transition-all duration-150 ease-out z-20"
-          style={{ left: `${pinPosition.x}%`, top: `${pinPosition.y}%` }}
-        >
-          {/* Pulsing GPS Radar Ring */}
-          <div className="absolute left-1/2 top-full -translate-x-1/2 -translate-y-1/2">
-            <span className="absolute -left-6 -top-6 h-12 w-12 rounded-full bg-[#22C55E]/30 animate-ping" />
-            <span className="absolute -left-4 -top-4 h-8 w-8 rounded-full bg-[#22C55E]/50" />
-            <span className="absolute -left-1.5 -top-1.5 h-3 w-3 rounded-full bg-[#16A34A] border-2 border-white" />
-          </div>
-
-          {/* Floating Location Tooltip Card */}
-          <div className="mb-2 flex flex-col items-center whitespace-nowrap">
-            <div className="rounded-2xl bg-white px-3.5 py-1.5 text-center shadow-xl border border-[#E5E4E0] text-[#1F2937]">
-              <div className="flex items-center gap-1 text-[11px] font-black text-[#16A34A]">
-                <MapPin size={12} className="fill-[#16A34A]" />
-                <span>Selected Farmland Plot Pin</span>
-              </div>
-              <p className="font-mono text-[10px] font-bold text-[#4B5563] mt-0.5">
-                {value.lat.toFixed(4)}° N, {value.lng.toFixed(4)}° E
-              </p>
-            </div>
-            <div className="h-2 w-2 rotate-45 bg-white border-r border-b border-[#E5E4E0] -mt-1" />
-          </div>
-
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#22C55E] text-white shadow-xl shadow-[#22C55E]/40 border-2 border-white animate-bounce">
-            <MapPin size={20} strokeWidth={2.5} />
-          </div>
-        </div>
+      {/* Real Interactive Map Container */}
+      <div className="relative flex-1 min-h-[300px] w-full overflow-hidden select-none bg-[#E2E8F0]">
+        <div ref={mapContainerRef} className="absolute inset-0 h-full w-full" />
 
         {/* GPS Quick Location Button */}
         <button
@@ -204,11 +288,11 @@ export function MapPicker({
             e.stopPropagation();
             handleCurrentLocationClick();
           }}
-          disabled={isLocating}
-          className="absolute right-4 bottom-4 z-30 flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#16A34A] shadow-xl border border-[#E5E4E0] transition-all hover:bg-[#F0FDF4] active:scale-95"
-          title="Detect My Farmland GPS Location"
+          disabled={isLocatingActive}
+          className="absolute right-4 bottom-4 z-30 flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#16A34A] shadow-xl border border-[#E5E4E0] transition-all hover:bg-[#F0FDF4] active:scale-95 cursor-pointer"
+          title="Detect My Live GPS Location"
         >
-          {isLocating ? (
+          {isLocatingActive ? (
             <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#16A34A] border-t-transparent" />
           ) : (
             <Crosshair size={20} strokeWidth={2.5} />
@@ -218,12 +302,6 @@ export function MapPicker({
         {/* Compass Indicator */}
         <div className="absolute left-4 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-xl bg-black/60 text-white backdrop-blur-xs text-[10px] font-black shadow-md">
           <Compass size={16} className="text-[#38BDF8]" />
-        </div>
-
-        {/* Navigation Grid Watermark */}
-        <div className="absolute left-4 bottom-4 z-30 flex items-center gap-1.5 rounded-lg bg-black/70 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-xs shadow-md">
-          <span className="text-[#86EFAC]">GPS Farmland Grid</span>
-          <span>• Tap to reposition</span>
         </div>
       </div>
 
@@ -235,9 +313,14 @@ export function MapPicker({
           </div>
           <div>
             <p className="font-bold text-[#1F2937]">
-              GPS Coordinates: <span className="font-mono text-[#16A34A]">{value.lat.toFixed(5)}° N, {value.lng.toFixed(5)}° E</span>
+              GPS Coordinates:{" "}
+              <span className="font-mono text-[#16A34A]">
+                {value.lat.toFixed(5)}° N, {value.lng.toFixed(5)}° E
+              </span>
             </p>
-            <p className="text-[10px] text-[#6B7280]">Accuracy: ±2.5m • Zone: Meerut Agricultural Cluster</p>
+            <p className="text-[10px] text-[#6B7280]">
+              Accuracy: Live GPS Precision • High Accuracy
+            </p>
           </div>
         </div>
 
@@ -245,7 +328,7 @@ export function MapPicker({
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded-xl bg-[#22C55E] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#16A34A]"
+            className="rounded-xl bg-[#22C55E] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#16A34A] transition-colors cursor-pointer"
           >
             {confirmLabel}
           </button>

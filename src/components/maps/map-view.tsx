@@ -1,20 +1,28 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
+import maplibregl from "maplibre-gl";
 import {
   Compass,
   Layers,
-  MapPin,
   Minus,
-  Navigation,
   Plus,
-  Radio,
-  Sparkles,
-  Tractor,
 } from "lucide-react";
 import { LatLng } from "@/lib/maps/live-route-service";
+import {
+  createMapInstance,
+  switchMapStyle,
+  MapStyleType,
+} from "@/lib/maps/map-sdk";
 
 export type MapLayer = "VECTOR" | "SATELLITE" | "TERRAIN";
+
+export interface MapViewMarker {
+  lat: number;
+  lng: number;
+  id?: string;
+  element?: HTMLElement;
+}
 
 export interface MapViewProps {
   center?: LatLng;
@@ -23,6 +31,7 @@ export interface MapViewProps {
   className?: string;
   children?: React.ReactNode;
   onMapClick?: (coords: LatLng) => void;
+  onMapReady?: (map: maplibregl.Map) => void;
   showControls?: boolean;
   showLayerToggle?: boolean;
   showAttribution?: boolean;
@@ -30,6 +39,8 @@ export interface MapViewProps {
   subtitle?: string;
   badgeText?: string;
   badgeColor?: "green" | "amber" | "blue";
+  routeCoordinates?: LatLng[];
+  fitBoundsToRoute?: boolean;
 }
 
 export function MapView({
@@ -39,30 +50,140 @@ export function MapView({
   className = "h-[340px] sm:h-[400px]",
   children,
   onMapClick,
+  onMapReady,
   showControls = true,
   showLayerToggle = true,
-  showAttribution = true,
-  title = "Live Navigation Map",
+  showAttribution = false,
+  title = "Live Field Navigation",
   subtitle = "High Precision Farmland Geolocation",
   badgeText = "GPS Active",
   badgeColor = "green",
+  routeCoordinates,
+  fitBoundsToRoute = true,
 }: MapViewProps) {
-  const [layer, setLayer] = useState<MapLayer>("VECTOR");
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<maplibregl.Map | null>(null);
+  const [layer, setLayer] = useState<MapStyleType>("VECTOR");
   const [currentZoom, setCurrentZoom] = useState(zoom);
 
-  const handleContainerClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!interactive || !onMapClick) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const clickX = ((e.clientX - rect.left) / rect.width) * 100;
-    const clickY = ((e.clientY - rect.top) / rect.height) * 100;
+  // Initialize Map
+  useEffect(() => {
+    if (!mapContainerRef.current) return;
 
-    // Derived GPS delta
-    const latDelta = (50 - clickY) * 0.0003;
-    const lngDelta = (clickX - 50) * 0.0003;
-    onMapClick({
-      lat: +(center.lat + latDelta).toFixed(6),
-      lng: +(center.lng + lngDelta).toFixed(6),
+    const initialCenter: [number, number] = [center.lng, center.lat];
+
+    const map = createMapInstance({
+      container: mapContainerRef.current,
+      center: initialCenter,
+      zoom: zoom,
+      styleType: layer,
+      interactive: interactive,
     });
+
+    mapInstanceRef.current = map;
+
+    map.on("zoom", () => {
+      setCurrentZoom(Math.round(map.getZoom()));
+    });
+
+    // Ensure edge-to-edge tile rendering on load and resize
+    map.on("load", () => {
+      map.resize();
+      if (routeCoordinates && routeCoordinates.length > 1) {
+        addOrUpdateRoutePolyline(map, routeCoordinates, fitBoundsToRoute);
+      }
+    });
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && mapContainerRef.current) {
+      resizeObserver = new ResizeObserver(() => {
+        map.resize();
+      });
+      resizeObserver.observe(mapContainerRef.current);
+    }
+
+    if (interactive && onMapClick) {
+      map.on("click", (e) => {
+        const { lng, lat } = e.lngLat;
+        onMapClick({
+          lat: +lat.toFixed(6),
+          lng: +lng.toFixed(6),
+        });
+      });
+    }
+
+    if (onMapReady) {
+      onMapReady(map);
+    }
+
+    return () => {
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      }
+      map.remove();
+      mapInstanceRef.current = null;
+    };
+  }, []); // Run once on mount
+
+  // Sync route coordinates changes with guaranteed immediate rendering
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    const render = () => {
+      if (routeCoordinates && routeCoordinates.length > 1) {
+        addOrUpdateRoutePolyline(map, routeCoordinates, fitBoundsToRoute);
+      }
+    };
+
+    if (map.isStyleLoaded()) {
+      render();
+    } else {
+      map.once("load", render);
+      map.once("styledata", () => {
+        if (map.isStyleLoaded()) render();
+      });
+    }
+  }, [routeCoordinates, fitBoundsToRoute]);
+
+  // Center update sync
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const currentCenter = map.getCenter();
+    if (
+      Math.abs(currentCenter.lat - center.lat) > 0.0001 ||
+      Math.abs(currentCenter.lng - center.lng) > 0.0001
+    ) {
+      map.flyTo({
+        center: [center.lng, center.lat],
+        essential: true,
+      });
+    }
+  }, [center.lat, center.lng]);
+
+  // Handle Layer Toggle (Vector / Satellite)
+  const toggleLayer = useCallback(() => {
+    const nextLayer: MapStyleType = layer === "SATELLITE" ? "VECTOR" : "SATELLITE";
+    setLayer(nextLayer);
+    if (mapInstanceRef.current) {
+      switchMapStyle(mapInstanceRef.current, nextLayer);
+
+      // Re-apply route layer after style reload if present
+      mapInstanceRef.current.once("style.load", () => {
+        if (routeCoordinates && routeCoordinates.length > 1 && mapInstanceRef.current) {
+          addOrUpdateRoutePolyline(mapInstanceRef.current, routeCoordinates, false);
+        }
+      });
+    }
+  }, [layer, routeCoordinates]);
+
+  const handleZoomIn = () => {
+    if (mapInstanceRef.current) mapInstanceRef.current.zoomIn();
+  };
+
+  const handleZoomOut = () => {
+    if (mapInstanceRef.current) mapInstanceRef.current.zoomOut();
   };
 
   const getBadgeClasses = () => {
@@ -103,24 +224,18 @@ export function MapView({
           </span>
         </div>
 
-        {/* Right side controls */}
-        <div className="flex items-center gap-2">
+        {/* MOBILE ONLY Controls: Terrain/Vector toggle + Zoom controls (Hidden on Web/Desktop) */}
+        <div className="flex sm:hidden items-center gap-2">
           {showLayerToggle && (
             <button
               type="button"
-              onClick={() => {
-                setLayer((prev) =>
-                  prev === "VECTOR"
-                    ? "SATELLITE"
-                    : prev === "SATELLITE"
-                    ? "TERRAIN"
-                    : "VECTOR"
-                );
-              }}
-              className="flex items-center gap-1 rounded-lg border border-[#E5E4E0] bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-bold text-[#4B5563] hover:bg-[#F3F1ED] transition-colors"
+              onClick={toggleLayer}
+              className="flex items-center gap-1 rounded-lg border border-[#E5E4E0] bg-[#FAF9F6] px-2 py-1 text-[10px] font-bold text-[#4B5563] hover:bg-[#F3F1ED] transition-colors cursor-pointer"
             >
-              <Layers size={13} className="text-[#16A34A]" />
-              <span className="capitalize">{layer.toLowerCase()}</span>
+              <Layers size={12} className="text-[#16A34A]" />
+              <span className="capitalize">
+                {layer === "SATELLITE" ? "Satellite" : "Vector"}
+              </span>
             </button>
           )}
 
@@ -128,8 +243,8 @@ export function MapView({
             <div className="flex items-center rounded-lg border border-[#E5E4E0] bg-[#FAF9F6] text-xs font-bold text-[#1F2937] overflow-hidden">
               <button
                 type="button"
-                onClick={() => setCurrentZoom((z) => Math.min(19, z + 1))}
-                className="px-2 py-1 hover:bg-[#E5E4E0] transition-colors"
+                onClick={handleZoomIn}
+                className="px-2 py-1 hover:bg-[#E5E4E0] transition-colors cursor-pointer"
                 title="Zoom In"
               >
                 <Plus size={13} />
@@ -139,8 +254,8 @@ export function MapView({
               </span>
               <button
                 type="button"
-                onClick={() => setCurrentZoom((z) => Math.max(12, z - 1))}
-                className="px-2 py-1 hover:bg-[#E5E4E0] transition-colors"
+                onClick={handleZoomOut}
+                className="px-2 py-1 hover:bg-[#E5E4E0] transition-colors cursor-pointer"
                 title="Zoom Out"
               >
                 <Minus size={13} />
@@ -150,260 +265,108 @@ export function MapView({
         </div>
       </div>
 
-      {/* Map Canvas Viewport */}
-      <div
-        className="relative flex-1 w-full overflow-hidden select-none cursor-crosshair"
-        onClick={handleContainerClick}
-      >
-        {/* Background Visual Layer */}
-        <svg viewBox="0 0 800 450" className="h-full w-full object-cover">
-          <defs>
-            {/* Farmland Grid Patterns */}
-            <pattern
-              id="mapFarmlandLight"
-              width="40"
-              height="40"
-              patternUnits="userSpaceOnUse"
-            >
-              <rect
-                width="40"
-                height="40"
-                fill={
-                  layer === "SATELLITE"
-                    ? "#132E22"
-                    : layer === "TERRAIN"
-                    ? "#FEF3C7"
-                    : "#F1F5F9"
-                }
-              />
-              <path
-                d="M 0 20 L 40 20 M 20 0 L 20 40"
-                stroke={
-                  layer === "SATELLITE"
-                    ? "#1E4634"
-                    : layer === "TERRAIN"
-                    ? "#FDE68A"
-                    : "#E2E8F0"
-                }
-                strokeWidth="0.8"
-              />
-            </pattern>
+      {/* Real Map Canvas Viewport */}
+      <div className="relative flex-1 w-full overflow-hidden select-none bg-[#E2E8F0]">
+        <div ref={mapContainerRef} className="absolute inset-0 h-full w-full" />
 
-            <pattern
-              id="mapCropPattern"
-              width="30"
-              height="30"
-              patternUnits="userSpaceOnUse"
-            >
-              <rect
-                width="30"
-                height="30"
-                fill={
-                  layer === "SATELLITE"
-                    ? "#1E3A2F"
-                    : layer === "TERRAIN"
-                    ? "#E8E0CE"
-                    : "#ECFDF5"
-                }
-              />
-              <circle
-                cx="15"
-                cy="15"
-                r="1.5"
-                fill={
-                  layer === "SATELLITE"
-                    ? "#4ADE80"
-                    : layer === "TERRAIN"
-                    ? "#B45309"
-                    : "#16A34A"
-                }
-                opacity="0.4"
-              />
-            </pattern>
-          </defs>
-
-          {/* Canvas Background */}
-          <rect
-            width="800"
-            height="450"
-            fill={
-              layer === "SATELLITE"
-                ? "#0B1912"
-                : layer === "TERRAIN"
-                ? "#FAF5E9"
-                : "#F8FAFC"
-            }
-          />
-
-          {/* Farmland Parcels / Zones */}
-          <rect
-            x="30"
-            y="25"
-            width="220"
-            height="160"
-            rx="12"
-            fill="url(#mapCropPattern)"
-            stroke={layer === "SATELLITE" ? "#2D5A47" : "#CBD5E1"}
-            strokeWidth="1"
-          />
-          <rect
-            x="290"
-            y="25"
-            width="480"
-            height="140"
-            rx="12"
-            fill="url(#mapFarmlandLight)"
-            stroke={layer === "SATELLITE" ? "#2D5A47" : "#CBD5E1"}
-            strokeWidth="1"
-          />
-          <rect
-            x="30"
-            y="225"
-            width="340"
-            height="195"
-            rx="12"
-            fill="url(#mapFarmlandLight)"
-            stroke={layer === "SATELLITE" ? "#2D5A47" : "#CBD5E1"}
-            strokeWidth="1"
-          />
-          <rect
-            x="410"
-            y="200"
-            width="360"
-            height="220"
-            rx="12"
-            fill="url(#mapCropPattern)"
-            stroke={layer === "SATELLITE" ? "#2D5A47" : "#CBD5E1"}
-            strokeWidth="1"
-          />
-
-          {/* Irrigation Canal Stream */}
-          <path
-            d="M 0 205 Q 260 190 480 215 T 800 180"
-            fill="none"
-            stroke={layer === "SATELLITE" ? "#0369A1" : "#38BDF8"}
-            strokeWidth={layer === "SATELLITE" ? "7" : "6"}
-            opacity={layer === "SATELLITE" ? "0.85" : "0.5"}
-          />
-
-          {/* Major Roads Grid */}
-          <path
-            d="M 270 0 L 270 450"
-            stroke={layer === "SATELLITE" ? "#334155" : "#E2E8F0"}
-            strokeWidth="20"
-            fill="none"
-          />
-          <path
-            d="M 270 0 L 270 450"
-            stroke={layer === "SATELLITE" ? "#475569" : "#CBD5E1"}
-            strokeWidth="14"
-            fill="none"
-          />
-          <path
-            d="M 270 0 L 270 450"
-            stroke="#FFFFFF"
-            strokeWidth="1.5"
-            fill="none"
-            strokeDasharray="8 6"
-          />
-
-          <path
-            d="M 0 320 L 800 320"
-            stroke={layer === "SATELLITE" ? "#334155" : "#E2E8F0"}
-            strokeWidth="18"
-            fill="none"
-          />
-          <path
-            d="M 0 320 L 800 320"
-            stroke={layer === "SATELLITE" ? "#475569" : "#CBD5E1"}
-            strokeWidth="12"
-            fill="none"
-          />
-
-          {/* Rural village connecting road */}
-          <path
-            d="M 120 450 Q 200 320 270 210 T 520 120 T 700 70"
-            stroke={layer === "SATELLITE" ? "#475569" : "#CBD5E1"}
-            strokeWidth="12"
-            fill="none"
-            strokeLinecap="round"
-          />
-          <path
-            d="M 120 450 Q 200 320 270 210 T 520 120 T 700 70"
-            stroke={layer === "SATELLITE" ? "#64748B" : "#F8FAFC"}
-            strokeWidth="8"
-            fill="none"
-            strokeLinecap="round"
-          />
-
-          {/* Village Sector Badges */}
-          <g transform="translate(45, 45)">
-            <rect
-              width="100"
-              height="22"
-              rx="6"
-              fill={layer === "SATELLITE" ? "#000000" : "#FFFFFF"}
-              fillOpacity={layer === "SATELLITE" ? "0.75" : "0.9"}
-              stroke="#CBD5E1"
-              strokeWidth="0.5"
-            />
-            <text
-              x="50"
-              y="15"
-              fill={layer === "SATELLITE" ? "#F8FAFC" : "#334155"}
-              fontSize="9"
-              fontWeight="bold"
-              textAnchor="middle"
-            >
-              Bhadoli Sector 4
-            </text>
-          </g>
-
-          <g transform="translate(630, 370)">
-            <rect
-              width="115"
-              height="22"
-              rx="6"
-              fill={layer === "SATELLITE" ? "#000000" : "#FFFFFF"}
-              fillOpacity={layer === "SATELLITE" ? "0.75" : "0.9"}
-              stroke="#CBD5E1"
-              strokeWidth="0.5"
-            />
-            <text
-              x="57"
-              y="15"
-              fill={layer === "SATELLITE" ? "#F8FAFC" : "#334155"}
-              fontSize="9"
-              fontWeight="bold"
-              textAnchor="middle"
-            >
-              Meerut Agro Zone
-            </text>
-          </g>
-        </svg>
-
-        {/* Children Overlays (Markers, Polylines, Tooltips) */}
+        {/* Children Overlays (Custom Interactive Badges, Tooltips, React Portals) */}
         {children}
 
         {/* Compass Overlay Top-Left */}
         <div className="absolute left-3 top-3 z-20 flex h-7 w-7 items-center justify-center rounded-lg bg-black/60 text-white shadow-sm backdrop-blur-xs">
           <Compass size={14} className="text-[#38BDF8]" />
         </div>
-
-        {/* Navigation Grid Watermark Bottom-Left */}
-        {showAttribution && (
-          <div className="absolute bottom-2 left-2 z-20 flex items-center gap-1.5 rounded-md bg-white/90 px-2 py-0.5 text-[9px] font-bold text-[#475569] shadow-xs backdrop-blur-xs border border-[#E2E8F0]">
-            <div className="flex h-3 w-3 items-center justify-center rounded-full bg-[#16A34A] text-white text-[7px] font-black">
-              ✓
-            </div>
-            <span>Live GPS Navigation</span>
-            <span className="text-[#94A3B8]">•</span>
-            <span className="text-[#64748B]">Precision Farmland Grid</span>
-          </div>
-        )}
       </div>
     </div>
   );
+}
+
+/**
+ * Helper to add or update a GeoJSON line polyline on the MapLibre map
+ */
+function addOrUpdateRoutePolyline(
+  map: maplibregl.Map,
+  coords: LatLng[],
+  fitBounds: boolean
+) {
+  if (!map || !coords || coords.length <= 1) return;
+  if (!map.isStyleLoaded()) return;
+
+  const lineCoordinates = coords.map((c) => [c.lng, c.lat]);
+  const geojson: GeoJSON.Feature<GeoJSON.LineString> = {
+    type: "Feature",
+    properties: {},
+    geometry: {
+      type: "LineString",
+      coordinates: lineCoordinates,
+    },
+  };
+
+  const sourceId = "live-route-source";
+  const glowLayerId = "live-route-glow";
+  const mainLayerId = "live-route-main";
+
+  try {
+    const existingSource = map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined;
+    if (existingSource) {
+      existingSource.setData(geojson);
+    } else {
+      map.addSource(sourceId, {
+        type: "geojson",
+        data: geojson,
+      });
+    }
+
+    if (!map.getLayer(glowLayerId)) {
+      map.addLayer({
+        id: glowLayerId,
+        type: "line",
+        source: sourceId,
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": "#22C55E",
+          "line-width": 8,
+          "line-opacity": 0.5,
+        },
+      });
+    }
+
+    if (!map.getLayer(mainLayerId)) {
+      map.addLayer({
+        id: mainLayerId,
+        type: "line",
+        source: sourceId,
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": "#16A34A",
+          "line-width": 4.5,
+        },
+      });
+    }
+  } catch (err) {
+    console.warn("Failed to render route polyline:", err);
+  }
+
+  if (fitBounds && lineCoordinates.length > 0) {
+    try {
+      const bounds = new maplibregl.LngLatBounds(
+        lineCoordinates[0] as [number, number],
+        lineCoordinates[0] as [number, number]
+      );
+      for (const coord of lineCoordinates) {
+        bounds.extend(coord as [number, number]);
+      }
+      map.fitBounds(bounds, { padding: 40, maxZoom: 16 });
+    } catch (e) {
+      // ignore
+    }
+  }
 }
 
 // Neutral alias export

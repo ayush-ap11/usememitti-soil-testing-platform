@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import maplibregl from "maplibre-gl";
 import {
   AgentJob,
   AgentJobStep,
@@ -236,30 +237,29 @@ export default function AgentJobDetailPage() {
                 badgeText="Target Plot"
                 badgeColor="green"
                 className="h-60 sm:h-64"
-              >
-                {/* Plot Pin Overlay */}
-                <div
-                  className="absolute z-20 flex flex-col items-center -translate-x-1/2 -translate-y-1/2"
-                  style={{ left: "50%", top: "45%" }}
-                >
-                  <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                    <span className="absolute -left-5 -top-5 h-10 w-10 rounded-full bg-[#22C55E]/30 animate-ping" />
-                    <span className="absolute -left-3.5 -top-3.5 h-7 w-7 rounded-full bg-[#22C55E]/50" />
-                  </div>
-                  <div className="mb-1 rounded-xl bg-white px-2.5 py-1 text-center shadow-lg border border-[#86EFAC] whitespace-nowrap">
-                    <div className="flex items-center gap-1 text-[10px] font-black text-[#16A34A]">
-                      <MapPin size={11} className="fill-[#16A34A]" />
-                      <span>{job.plotName}</span>
+                center={{ lat: job.plotLat, lng: job.plotLng }}
+                zoom={16}
+                onMapReady={(map) => {
+                  const el = document.createElement("div");
+                  el.className = "flex flex-col items-center pointer-events-none -translate-y-1/2";
+                  el.innerHTML = `
+                    <div class="mb-1 rounded-xl bg-white px-2.5 py-1 text-center shadow-lg border border-[#86EFAC] whitespace-nowrap">
+                      <div class="flex items-center gap-1 text-[10px] font-black text-[#16A34A]">
+                        <span>${job.plotName}</span>
+                      </div>
+                      <p class="text-[9px] font-bold text-[#6B7280]">
+                        ${job.plotLat.toFixed(4)}, ${job.plotLng.toFixed(4)}
+                      </p>
                     </div>
-                    <p className="text-[9px] font-bold text-[#6B7280]">
-                      {job.plotLat.toFixed(4)}, {job.plotLng.toFixed(4)}
-                    </p>
-                  </div>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#16A34A] text-white shadow-xl shadow-[#16A34A]/40 border-2 border-white animate-bounce">
-                    <MapPin size={18} strokeWidth={2.5} />
-                  </div>
-                </div>
-
+                    <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[#16A34A] text-white shadow-xl shadow-[#16A34A]/40 border-2 border-white animate-bounce">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    </div>
+                  `;
+                  new maplibregl.Marker({ element: el, anchor: "bottom" })
+                    .setLngLat([job.plotLng, job.plotLat])
+                    .addTo(map);
+                }}
+              >
                 {/* Start Navigation Action Button */}
                 <div className="absolute bottom-3 right-3 z-30">
                   <Button
@@ -271,7 +271,7 @@ export default function AgentJobDetailPage() {
                         "_blank"
                       );
                     }}
-                    className="bg-[#2563EB] text-white hover:bg-[#1D4ED8] font-bold shadow-md text-xs"
+                    className="bg-[#2563EB] text-white hover:bg-[#1D4ED8] font-bold shadow-md text-xs cursor-pointer"
                   >
                     <Navigation size={13} className="mr-1.5" />
                     {isNavigating ? "Navigating..." : "Start Navigation"}

@@ -125,7 +125,7 @@ export interface TrackingState {
 export const ON_SITE_STAGES: TrackingStage[] = [
   { id: "placed", label: "Order placed" },
   { id: "assigned", label: "Agent assigned" },
-  { id: "en_route", label: "Agent en route" },
+  { id: "en_route", label: "Agent on route" },
   { id: "checked_in", label: "Checked in at plot" },
   { id: "testing", label: "Testing in progress" },
   { id: "reading_captured", label: "Reading captured" },

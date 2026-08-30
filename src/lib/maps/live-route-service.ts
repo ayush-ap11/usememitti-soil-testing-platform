@@ -152,20 +152,150 @@ export function generateRealisticRoadRoute(
   };
 }
 
+// In-session route cache: Key -> RouteDetails
+const inSessionRouteCache = new Map<string, RouteDetails>();
+
+let apiKeyWarningLogged = false;
+
 /**
- * Route provider client wrapper.
- * Encapsulates the low-level third-party routing endpoint and falls back gracefully to local road geometry.
+ * Validates and retrieves the Map API key.
+ * Reads NEXT_PUBLIC_MAPS_API_KEY, NEXT_PUBLIC_MAP_API_KEY, or NEXT_PUBLIC_OLA_MAPS_API_KEY.
+ * Logs a prominent console error on first access if not configured.
+ */
+export function getMapApiKey(): string | undefined {
+  const key =
+    typeof process !== "undefined"
+      ? process.env?.NEXT_PUBLIC_MAPS_API_KEY ||
+        process.env?.NEXT_PUBLIC_MAP_API_KEY ||
+        process.env?.NEXT_PUBLIC_OLA_MAPS_API_KEY
+      : undefined;
+
+  if (!key && !apiKeyWarningLogged) {
+    apiKeyWarningLogged = true;
+    console.error(
+      "⚠️ Map API key not configured — maps will not render correctly"
+    );
+  }
+
+  return key || undefined;
+}
+
+/**
+ * Decode an encoded polyline string into LatLng coordinates
+ */
+export function decodePolyline(encoded: string): LatLng[] {
+  const points: LatLng[] = [];
+  let index = 0;
+  const len = encoded.length;
+  let lat = 0;
+  let lng = 0;
+
+  while (index < len) {
+    let b: number;
+    let shift = 0;
+    let result = 0;
+    do {
+      b = encoded.charCodeAt(index++) - 63;
+      result |= (b & 0x1f) << shift;
+      shift += 5;
+    } while (b >= 0x20);
+    const dlat = (result & 1) !== 0 ? ~(result >> 1) : result >> 1;
+    lat += dlat;
+
+    shift = 0;
+    result = 0;
+    do {
+      b = encoded.charCodeAt(index++) - 63;
+      result |= (b & 0x1f) << shift;
+      shift += 5;
+    } while (b >= 0x20);
+    const dlng = (result & 1) !== 0 ? ~(result >> 1) : result >> 1;
+    lng += dlng;
+
+    points.push({ lat: lat / 1e5, lng: lng / 1e5 });
+  }
+
+  return points;
+}
+
+/**
+ * Convert an array of LatLng coordinates into dense RoutePoint array with cumulative distances and bearings
+ */
+export function processRawRoutePoints(
+  rawPoints: LatLng[],
+  origin: LatLng,
+  destination: LatLng,
+  totalDistanceMeters?: number,
+  totalDurationSeconds?: number
+): RouteDetails {
+  if (rawPoints.length === 0) {
+    return generateRealisticRoadRoute(origin, destination);
+  }
+
+  const densePoints: RoutePoint[] = [];
+  let cumulativeDistance = 0;
+
+  for (let i = 0; i < rawPoints.length; i++) {
+    const current = rawPoints[i];
+    if (i > 0) {
+      const prev = rawPoints[i - 1];
+      const stepDist = calculateDistanceKm(prev, current);
+      cumulativeDistance += stepDist;
+      densePoints.push({
+        lat: current.lat,
+        lng: current.lng,
+        distanceFromStartKm: +cumulativeDistance.toFixed(3),
+        bearing: calculateBearing(prev, current),
+      });
+    } else {
+      densePoints.push({
+        lat: current.lat,
+        lng: current.lng,
+        distanceFromStartKm: 0,
+        bearing: rawPoints.length > 1 ? calculateBearing(current, rawPoints[1]) : 0,
+      });
+    }
+  }
+
+  const calculatedDistKm = +cumulativeDistance.toFixed(2);
+  const totalDistanceKm = totalDistanceMeters
+    ? +(totalDistanceMeters / 1000).toFixed(2)
+    : calculatedDistKm;
+  const estimatedDurationMins = totalDurationSeconds
+    ? Math.ceil(totalDurationSeconds / 60)
+    : Math.max(3, Math.ceil((totalDistanceKm / 26) * 60));
+
+  return {
+    points: densePoints,
+    totalDistanceKm,
+    estimatedDurationMins,
+    origin,
+    destination,
+    waypointsSummary: [
+      "Origin Hub",
+      "Connecting Highway",
+      "Rural Agricultural Road",
+      "Destination Plot",
+    ],
+  };
+}
+
+/**
+ * Route provider client wrapper with in-session caching and graceful fallback.
  */
 export async function fetchLiveRoute(
   origin: LatLng,
   destination: LatLng,
-  apiKey?: string
+  apiKeyOverride?: string
 ): Promise<RouteDetails> {
-  const key =
-    apiKey ||
-    (typeof process !== "undefined"
-      ? process.env?.NEXT_PUBLIC_MAP_ROUTING_API_KEY || process.env?.NEXT_PUBLIC_OLA_MAPS_API_KEY
-      : undefined);
+  const cacheKey = `${origin.lat.toFixed(5)},${origin.lng.toFixed(5)}->${destination.lat.toFixed(5)},${destination.lng.toFixed(5)}`;
+
+  // 1. Check in-session cache
+  if (inSessionRouteCache.has(cacheKey)) {
+    return inSessionRouteCache.get(cacheKey)!;
+  }
+
+  const key = apiKeyOverride || getMapApiKey();
 
   if (key) {
     try {
@@ -173,17 +303,47 @@ export async function fetchLiveRoute(
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
-        if (data.routes && data.routes[0]) {
-          return generateRealisticRoadRoute(origin, destination);
+        if (data.routes && data.routes.length > 0) {
+          const route = data.routes[0];
+          let decodedPoints: LatLng[] = [];
+
+          if (route.overview_polyline) {
+            decodedPoints = decodePolyline(route.overview_polyline);
+          } else if (route.geometry?.coordinates) {
+            decodedPoints = route.geometry.coordinates.map((c: [number, number]) => ({
+              lat: c[1],
+              lng: c[0],
+            }));
+          }
+
+          if (decodedPoints.length > 0) {
+            const distanceMeters = route.legs?.[0]?.distance?.value || route.distance;
+            const durationSeconds = route.legs?.[0]?.duration?.value || route.duration;
+            const result = processRawRoutePoints(
+              decodedPoints,
+              origin,
+              destination,
+              distanceMeters,
+              durationSeconds
+            );
+            inSessionRouteCache.set(cacheKey, result);
+            return result;
+          }
         }
       }
     } catch (e) {
-      console.warn("Live Routing API call fallback:", e);
+      console.warn("Live Routing API call encountered error:", e);
     }
   }
 
-  // High-fidelity road polyline fallback
-  return generateRealisticRoadRoute(origin, destination);
+  // Fallback trigger: Log explicit console warning
+  console.warn(
+    "⚠️ Using simulated route — Directions API call failed or key missing"
+  );
+
+  const fallbackResult = generateRealisticRoadRoute(origin, destination);
+  inSessionRouteCache.set(cacheKey, fallbackResult);
+  return fallbackResult;
 }
 
 /**

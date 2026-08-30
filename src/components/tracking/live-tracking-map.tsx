@@ -6,6 +6,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import maplibregl from "maplibre-gl";
 import {
   AlertTriangle,
   ArrowRight,
@@ -13,15 +14,12 @@ import {
   ChevronRight,
   Clock,
   Compass,
-  Info,
   MapPin,
   Navigation,
   Phone,
-  Play,
   RotateCcw,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Tractor,
   Truck,
   Zap,
@@ -29,9 +27,9 @@ import {
 import { MapView } from "@/components/maps/map-view";
 import {
   fetchLiveRoute,
+  generateRealisticRoadRoute,
   getPositionAlongRoute,
   RouteDetails,
-  RoutePoint,
 } from "@/lib/maps/live-route-service";
 import {
   getOrCreateLiveTrackingSession,
@@ -55,11 +53,23 @@ export function LiveTrackingMap({
     getOrCreateLiveTrackingSession(orderId)
   );
 
-  const [routeDetails, setRouteDetails] = useState<RouteDetails | null>(null);
-  const [loadingRoute, setLoadingRoute] = useState(true);
+  // Initialize immediately with realistic road route so green path is visible from the start
+  const [routeDetails, setRouteDetails] = useState<RouteDetails | null>(() =>
+    generateRealisticRoadRoute(
+      session?.origin || { lat: 28.972, lng: 77.6954, name: "Village Hub" },
+      session?.destination || { lat: 28.9845, lng: 77.7064, name: "Plot" }
+    )
+  );
+  const [loadingRoute, setLoadingRoute] = useState(false);
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1);
   const [isMinimized, setIsMinimized] = useState(false);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
+
+  // MapLibre references
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const originMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const destMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const vehicleMarkerRef = useRef<maplibregl.Marker | null>(null);
 
   // Animation frame ref
   const animFrameRef = useRef<number | null>(null);
@@ -96,6 +106,8 @@ export function LiveTrackingMap({
 
     // Total base duration = 180 seconds (3 minutes of simulated road travel)
     const baseDurationMs = 180000;
+    let localProgress = session.progress;
+    let lastStateUpdateTime = Date.now();
 
     const tick = () => {
       const now = Date.now();
@@ -104,28 +116,41 @@ export function LiveTrackingMap({
 
       // Calculate step advancement
       const progressDelta = (deltaMs / baseDurationMs) * speedMultiplier;
+      localProgress = Math.min(1.0, localProgress + progressDelta);
 
-      setSession((prev) => {
-        const nextProgress = Math.min(1.0, prev.progress + progressDelta);
-        const updated = updateLiveTrackingSession(orderId, {
-          progress: nextProgress,
-          speedMultiplier,
-        });
-
-        // Trigger arrival when reaching 100%
-        if (nextProgress >= 1.0 && prev.stage === "en_route") {
-          updateLiveTrackingSession(orderId, { stage: "arrived" });
-          if (onArrivalHandoff) {
-            setTimeout(() => {
-              onArrivalHandoff();
-            }, 800);
-          }
+      // Smoothly update marker on every frame directly
+      if (vehicleMarkerRef.current && routeDetails && routeDetails.points.length) {
+        const { point } = getPositionAlongRoute(routeDetails.points, localProgress);
+        vehicleMarkerRef.current.setLngLat([point.lng, point.lat]);
+        const navIcon = document.getElementById("vehicle-icon-circle");
+        if (navIcon && point.bearing !== undefined) {
+          navIcon.style.transform = `rotate(${point.bearing}deg)`;
         }
+      }
 
-        return updated;
-      });
+      // Throttle React state update to every 250ms or when complete
+      if (now - lastStateUpdateTime > 250 || localProgress >= 1.0) {
+        lastStateUpdateTime = now;
+        setSession((prev) => {
+          const updated = updateLiveTrackingSession(orderId, {
+            progress: localProgress,
+            speedMultiplier,
+          });
 
-      if (session.progress < 1.0) {
+          if (localProgress >= 1.0 && prev.stage === "en_route") {
+            updateLiveTrackingSession(orderId, { stage: "arrived" });
+            if (onArrivalHandoff) {
+              setTimeout(() => {
+                onArrivalHandoff();
+              }, 800);
+            }
+          }
+
+          return updated;
+        });
+      }
+
+      if (localProgress < 1.0) {
         animFrameRef.current = requestAnimationFrame(tick);
       }
     };
@@ -154,7 +179,6 @@ export function LiveTrackingMap({
       session.progress
     );
 
-    // Dynamic countdown minutes calculated from remaining distance
     const remainingMinutes = Math.max(1, Math.ceil((remainingKm / 24) * 60));
     const progressPercent = Math.min(100, Math.round(session.progress * 100));
 
@@ -166,73 +190,93 @@ export function LiveTrackingMap({
     };
   }, [routeDetails, session.progress, session.origin.lat, session.origin.lng]);
 
-  // Convert GPS coordinate to SVG Canvas percentage (0-100%)
-  const getCanvasCoords = (lat: number, lng: number) => {
-    const minLat = Math.min(session.origin.lat, session.destination.lat) - 0.003;
-    const maxLat = Math.max(session.origin.lat, session.destination.lat) + 0.003;
-    const minLng = Math.min(session.origin.lng, session.destination.lng) - 0.003;
-    const maxLng = Math.max(session.origin.lng, session.destination.lng) + 0.003;
+  // Setup Map Markers on Real Map
+  const handleMapReady = (map: maplibregl.Map) => {
+    mapRef.current = map;
 
-    const x = ((lng - minLng) / (maxLng - minLng)) * 100;
-    const y = ((maxLat - lat) / (maxLat - minLat)) * 100;
+    // Origin Marker (Hub)
+    const originEl = document.createElement("div");
+    originEl.className = "flex flex-col items-center pointer-events-none -translate-y-1/2";
+    originEl.innerHTML = `
+      <div class="mb-1 rounded-lg bg-white/95 px-2 py-0.5 text-[9px] font-black text-[#475569] shadow-md border border-[#E2E8F0] whitespace-nowrap">
+        Start: ${session.origin.name}
+      </div>
+      <div class="flex h-7 w-7 items-center justify-center rounded-full bg-[#1E293B] text-white shadow-md border-2 border-white">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      </div>
+    `;
 
-    return {
-      x: Math.max(10, Math.min(90, x)),
-      y: Math.max(12, Math.min(88, y)),
-    };
+    originMarkerRef.current = new maplibregl.Marker({
+      element: originEl,
+      anchor: "center",
+    })
+      .setLngLat([session.origin.lng, session.origin.lat])
+      .addTo(map);
+
+    // Destination Marker (Farm Plot)
+    const destEl = document.createElement("div");
+    destEl.className = "flex flex-col items-center pointer-events-none -translate-y-1/2";
+    destEl.innerHTML = `
+      <div class="mb-1 rounded-xl bg-white px-2.5 py-1 text-center shadow-lg border border-[#86EFAC] whitespace-nowrap">
+        <div class="flex items-center gap-1 text-[10px] font-black text-[#16A34A]">
+          <span>${session.destination.name}</span>
+        </div>
+        <p class="text-[9px] font-bold text-[#6B7280]">Destination Plot</p>
+      </div>
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[#16A34A] text-white shadow-xl shadow-[#16A34A]/40 border-2 border-white animate-bounce">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      </div>
+    `;
+
+    destMarkerRef.current = new maplibregl.Marker({
+      element: destEl,
+      anchor: "bottom",
+    })
+      .setLngLat([session.destination.lng, session.destination.lat])
+      .addTo(map);
+
+    // Live Vehicle Marker
+    const vehicleEl = document.createElement("div");
+    vehicleEl.className = "flex flex-col items-center pointer-events-none -translate-y-1/2 transition-transform duration-100";
+    vehicleEl.innerHTML = `
+      <div class="mb-1 rounded-xl bg-[#1E293B] px-2 py-0.5 text-center shadow-2xl border border-[#F59E0B] whitespace-nowrap text-white">
+        <div class="flex items-center gap-1 text-[9px] font-black text-[#FCD34D]">
+          <span>${session.agent.name}</span>
+        </div>
+      </div>
+      <div id="vehicle-icon-circle" class="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-tr from-[#D97706] to-[#F59E0B] text-white shadow-2xl shadow-[#F59E0B]/60 border-2 border-white">
+        <svg id="vehicle-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+      </div>
+    `;
+
+    vehicleMarkerRef.current = new maplibregl.Marker({
+      element: vehicleEl,
+      anchor: "center",
+    })
+      .setLngLat([session.origin.lng, session.origin.lat])
+      .addTo(map);
   };
 
-  // Generate SVG Path data for the route line
-  const svgPathData = useMemo(() => {
-    if (!routeDetails || routeDetails.points.length < 2) {
-      return "M 15 80 Q 45 45 85 20";
+  // Update Vehicle Marker Position on each tick
+  useEffect(() => {
+    if (vehicleMarkerRef.current && currentMetrics.point) {
+      vehicleMarkerRef.current.setLngLat([
+        currentMetrics.point.lng,
+        currentMetrics.point.lat,
+      ]);
+
+      const navIcon = document.getElementById("vehicle-icon-circle");
+      if (navIcon && currentMetrics.point.bearing !== undefined) {
+        navIcon.style.transform = `rotate(${currentMetrics.point.bearing}deg)`;
+      }
     }
+  }, [currentMetrics.point]);
 
-    return routeDetails.points.reduce((acc, pt, idx) => {
-      const { x, y } = getCanvasCoords(pt.lat, pt.lng);
-      const px = (x / 100) * 800;
-      const py = (y / 100) * 450;
-      return idx === 0 ? `M ${px} ${py}` : `${acc} L ${px} ${py}`;
-    }, "");
-  }, [routeDetails]);
-
-  const originCanvas = getCanvasCoords(session.origin.lat, session.origin.lng);
-  const destCanvas = getCanvasCoords(session.destination.lat, session.destination.lng);
-  const currentCanvas = getCanvasCoords(
-    currentMetrics.point.lat,
-    currentMetrics.point.lng
-  );
-
-  const handleFastForward = (multiplier: number) => {
-    setSpeedMultiplier(multiplier);
-  };
-
-  const handleInstantArrive = () => {
-    updateLiveTrackingSession(orderId, {
-      progress: 1.0,
-      stage: "arrived",
-    });
-    setSession((prev) => ({
-      ...prev,
-      progress: 1.0,
-      stage: "arrived",
-    }));
-    if (onArrivalHandoff) onArrivalHandoff();
-  };
-
-  const handleResetDemo = () => {
-    const fresh = updateLiveTrackingSession(orderId, {
-      progress: 0.05,
-      stage: "en_route",
-    });
-    setSession(fresh);
-    setSpeedMultiplier(1);
-  };
 
   return (
     <div className={`space-y-4 ${className}`}>
       {/* ── 1. LIVE COUNTDOWN TOP BANNER ── */}
-      <div className="overflow-hidden rounded-3xl bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#0F172A] p-4 text-white shadow-xl shadow-black/10 border border-slate-700">
+      <div className="overflow-hidden rounded-3xl bg-gradient-to-r from-[#14532D] via-[#166534] to-[#15803D] p-4 text-white shadow-xl shadow-emerald-950/15 border border-emerald-500/30">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#22C55E] to-[#16A34A] text-white shadow-lg shadow-[#22C55E]/30">
@@ -251,7 +295,7 @@ export function LiveTrackingMap({
                     : "Field Testing Visit"}
                 </span>
                 <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#DCFCE7] border border-white/20">
-                  Live GPS Route
+                  Live Real-Time GPS
                 </span>
               </div>
 
@@ -273,10 +317,10 @@ export function LiveTrackingMap({
           {/* Right Metrics Pill */}
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <div className="rounded-2xl bg-white/10 px-3.5 py-2 backdrop-blur-md border border-white/15 text-right">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#DCFCE7]/80">
                 Distance Remaining
               </p>
-              <p className="text-sm font-black text-[#4ADE80]">
+              <p className="text-sm font-black text-[#FEF08A]">
                 {currentMetrics.remainingKm} km away
               </p>
             </div>
@@ -284,7 +328,7 @@ export function LiveTrackingMap({
             <button
               type="button"
               onClick={() => setIsMinimized((prev) => !prev)}
-              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 text-white transition-colors border border-white/15"
+              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 text-white transition-colors border border-white/15 cursor-pointer"
               title={isMinimized ? "Expand Map View" : "Minimize Map"}
             >
               <ChevronRight
@@ -299,12 +343,12 @@ export function LiveTrackingMap({
 
         {/* Thin Animated Route Progress Bar */}
         <div className="mt-3.5">
-          <div className="flex justify-between text-[10px] font-bold text-slate-400 mb-1">
+          <div className="flex justify-between text-[10px] font-bold text-[#DCFCE7]/80 mb-1">
             <span>Bhadoli Village Hub</span>
-            <span className="text-[#86EFAC]">{currentMetrics.progressPercent}% Completed</span>
+            <span className="text-[#FEF08A]">{currentMetrics.progressPercent}% Completed</span>
             <span>{session.destination.name}</span>
           </div>
-          <div className="relative h-2 w-full overflow-hidden rounded-full bg-slate-800 border border-slate-700">
+          <div className="relative h-2 w-full overflow-hidden rounded-full bg-black/25 border border-white/15">
             <div
               className="h-full rounded-full bg-gradient-to-r from-[#F59E0B] via-[#22C55E] to-[#10B981] transition-all duration-300 ease-out"
               style={{ width: `${Math.max(5, currentMetrics.progressPercent)}%` }}
@@ -322,189 +366,18 @@ export function LiveTrackingMap({
             badgeText={loadingRoute ? "Routing..." : "Live Route Active"}
             badgeColor="green"
             className="h-[360px] sm:h-[420px]"
+            routeCoordinates={routeDetails?.points || []}
+            center={session.origin}
+            onMapReady={handleMapReady}
           >
-            {/* SVG Path Route Layer */}
-            <svg
-              viewBox="0 0 800 450"
-              className="pointer-events-none absolute inset-0 h-full w-full z-10"
-            >
-              <defs>
-                <filter id="routePathGlow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="4" result="blur" />
-                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                </filter>
-
-                <linearGradient id="livePathGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#F59E0B" />
-                  <stop offset="40%" stopColor="#22C55E" />
-                  <stop offset="100%" stopColor="#16A34A" />
-                </linearGradient>
-              </defs>
-
-              {/* Path Underglow */}
-              <path
-                d={svgPathData}
-                fill="none"
-                stroke="#22C55E"
-                strokeWidth="10"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity="0.35"
-                filter="url(#routePathGlow)"
-              />
-
-              {/* Solid Base Route Line */}
-              <path
-                d={svgPathData}
-                fill="none"
-                stroke="url(#livePathGradient)"
-                strokeWidth="5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-
-              {/* Dashed Animated Direction Path */}
-              <path
-                d={svgPathData}
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="2.5"
-                strokeDasharray="10 8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="animate-pulse"
-              />
-            </svg>
-
-            {/* ── PIN 1: START POINT (HUB / ORIGIN) ── */}
-            <div
-              className="absolute z-20 flex flex-col items-center -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${originCanvas.x}%`, top: `${originCanvas.y}%` }}
-            >
-              <div className="mb-1 rounded-lg bg-white/95 px-2 py-0.5 text-[9px] font-black text-[#475569] shadow-md border border-[#E2E8F0] whitespace-nowrap">
-                Start: {session.origin.name}
-              </div>
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1E293B] text-white shadow-md border-2 border-white">
-                <Compass size={13} />
-              </div>
-            </div>
-
-            {/* ── PIN 2: DESTINATION (FARM / PLOT) ── */}
-            <div
-              className="absolute z-20 flex flex-col items-center -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${destCanvas.x}%`, top: `${destCanvas.y}%` }}
-            >
-              {/* Pulsing Radar Ring */}
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-                <span className="absolute -left-6 -top-6 h-12 w-12 rounded-full bg-[#22C55E]/35 animate-ping" />
-                <span className="absolute -left-4 -top-4 h-8 w-8 rounded-full bg-[#22C55E]/50" />
-              </div>
-
-              {/* Farmland Tag */}
-              <div className="mb-1 rounded-xl bg-white px-2.5 py-1 text-center shadow-lg border border-[#86EFAC] whitespace-nowrap">
-                <div className="flex items-center gap-1 text-[10px] font-black text-[#16A34A]">
-                  <Tractor size={12} />
-                  <span>{session.destination.name}</span>
-                </div>
-                <p className="text-[9px] font-bold text-[#6B7280]">Destination Plot</p>
-              </div>
-
-              {/* Destination Farm Pin Icon */}
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#16A34A] text-white shadow-xl shadow-[#16A34A]/40 border-2 border-white animate-bounce">
-                <MapPin size={20} strokeWidth={2.5} />
-              </div>
-            </div>
-
-            {/* ── PIN 3: ANIMATED LIVE AGENT / VEHICLE MARKER ── */}
-            <div
-              className="absolute z-30 flex flex-col items-center -translate-x-1/2 -translate-y-1/2 transition-all duration-150 ease-linear pointer-events-none"
-              style={{
-                left: `${currentCanvas.x}%`,
-                top: `${currentCanvas.y}%`,
-              }}
-            >
-              {/* Agent Radar Aura */}
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                <span className="absolute -left-5 -top-5 h-10 w-10 rounded-full bg-[#F59E0B]/40 animate-ping" />
-                <span className="absolute -left-3.5 -top-3.5 h-7 w-7 rounded-full bg-[#F59E0B]/60" />
-              </div>
-
-              {/* Live Info Pill floating above vehicle */}
-              <div className="mb-1.5 rounded-xl bg-[#1E293B] px-2.5 py-1 text-center shadow-2xl border border-[#F59E0B] whitespace-nowrap text-white">
-                <div className="flex items-center gap-1.5 text-[10px] font-black text-[#FCD34D]">
-                  <Navigation size={11} className="fill-[#F59E0B] text-[#F59E0B]" />
-                  <span>{session.agent.name}</span>
-                  <span className="text-[9px] text-slate-300 font-normal">
-                    ({session.agent.rating} ★)
-                  </span>
-                </div>
-                <p className="text-[9px] font-semibold text-slate-300">
-                  Speed: {speedMultiplier > 1 ? `${28 * speedMultiplier} km/h (Fast)` : "28 km/h"}
-                </p>
-              </div>
-
-              {/* Vehicle Icon Marker with Orientation Bearing */}
-              <div
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-tr from-[#D97706] to-[#F59E0B] text-white shadow-2xl shadow-[#F59E0B]/60 border-2 border-white transition-transform duration-200"
-                style={{
-                  transform: `rotate(${currentMetrics.point.bearing || 45}deg)`,
-                }}
-              >
-                <Navigation size={20} strokeWidth={2.5} className="fill-white" />
-              </div>
-            </div>
-
             {/* Bottom Status Pill on Map */}
             <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full bg-white/95 px-4 py-1.5 shadow-xl border border-[#E5E4E0] text-xs font-black text-[#1F2937] backdrop-blur-md whitespace-nowrap">
               <span className="h-2.5 w-2.5 rounded-full bg-[#22C55E] animate-ping" />
-              <span>Agent on optimal rural road path</span>
+              <span>Agent on road navigation route</span>
               <ArrowRight size={13} className="text-[#16A34A]" />
               <span className="text-[#16A34A]">{currentMetrics.remainingKm} km to go</span>
             </div>
           </MapView>
-
-          {/* ── SPEED & DEMO CONTROLS STRIP ── */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E5E4E0] bg-white p-3 shadow-xs text-xs">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-[#6B7280]">Simulation Controls:</span>
-              <div className="flex items-center rounded-lg bg-[#F3F1ED] p-0.5">
-                {[1, 2, 5].map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => handleFastForward(s)}
-                    className={`rounded-md px-2.5 py-1 text-xs font-black transition-all ${
-                      speedMultiplier === s
-                        ? "bg-[#22C55E] text-white shadow-xs"
-                        : "text-[#4B5563] hover:text-[#1F2937]"
-                    }`}
-                  >
-                    {s}x Speed
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                size="small"
-                variant="secondary"
-                onClick={handleResetDemo}
-                className="text-xs font-bold text-[#4B5563]"
-              >
-                <RotateCcw size={13} className="mr-1" />
-                Restart Route
-              </Button>
-              <Button
-                size="small"
-                onClick={handleInstantArrive}
-                className="bg-[#16A34A] text-white font-bold hover:bg-[#15803D] text-xs"
-              >
-                <Zap size={13} className="mr-1" />
-                Instant Arrive
-              </Button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -577,7 +450,7 @@ export function LiveTrackingMap({
             <button
               type="button"
               onClick={() => setShowVerificationModal(true)}
-              className="flex items-center gap-2 text-xs font-bold text-[#166534] hover:underline"
+              className="flex items-center gap-2 text-xs font-bold text-[#166534] hover:underline cursor-pointer"
             >
               <ShieldCheck size={14} className="text-[#22C55E]" />
               <span>Learn about Useme agent verification & protocol safety</span>
@@ -606,7 +479,7 @@ export function LiveTrackingMap({
               <button
                 type="button"
                 onClick={() => setShowVerificationModal(false)}
-                className="rounded-lg p-1 text-[#9CA3AF] hover:bg-[#F3F1ED] hover:text-[#1F2937]"
+                className="rounded-lg p-1 text-[#9CA3AF] hover:bg-[#F3F1ED] hover:text-[#1F2937] cursor-pointer"
               >
                 ✕
               </button>
