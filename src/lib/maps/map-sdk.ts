@@ -1,32 +1,29 @@
 "use client";
 
 import maplibregl from "maplibre-gl";
-import { getMapApiKey } from "./live-route-service";
 
 export type MapStyleType = "VECTOR" | "SATELLITE" | "TERRAIN";
 
-// High-performance high-definition vector street & farmland base map (zero CORS issues, 0 worker errors)
+// High-performance vector street & farmland base map (OpenStreetMap standard raster + Carto fallback)
 export const FALLBACK_OPEN_STYLE: maplibregl.StyleSpecification = {
   version: 8,
   sources: {
-    "carto-voyager": {
+    "osm-tiles": {
       type: "raster",
       tiles: [
-        "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png",
-        "https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png",
-        "https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png",
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       ],
       tileSize: 256,
-      attribution: "© OpenStreetMap contributors, © CARTO",
+      attribution: "© OpenStreetMap contributors",
     },
   },
   layers: [
     {
-      id: "carto-voyager-layer",
+      id: "osm-layer",
       type: "raster",
-      source: "carto-voyager",
+      source: "osm-tiles",
       minzoom: 0,
-      maxzoom: 20,
+      maxzoom: 19,
     },
   ],
 };
@@ -56,7 +53,7 @@ export const FALLBACK_SATELLITE_STYLE: maplibregl.StyleSpecification = {
 };
 
 // Return style specification or URL
-export function getMapStyleUrl(styleType: MapStyleType, apiKey?: string): maplibregl.StyleSpecification | string {
+export function getMapStyleUrl(styleType: MapStyleType): maplibregl.StyleSpecification | string {
   if (styleType === "SATELLITE") {
     return FALLBACK_SATELLITE_STYLE;
   }
@@ -97,7 +94,7 @@ export function createMapInstance(options: {
         const imageData = ctx.getImageData(0, 0, 1, 1);
         try {
           map.addImage(id, imageData, { pixelRatio: 1 });
-        } catch (err) {
+        } catch {
           // ignore
         }
       }

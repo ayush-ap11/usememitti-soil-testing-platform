@@ -139,13 +139,13 @@ export function PlotStep({
         onChange={(e) => setData({ ...data, cropHistory: e.target.value })}
       />
 
-      <div className="min-h-[320px] flex-1">
+      <div className="h-[360px] sm:h-[420px] w-full">
         <MapPicker
           value={{ lat: data.lat, lng: data.lng }}
           onChange={(loc) => setData({ ...data, ...loc })}
           onUseCurrentLocation={handleUseCurrentLocation}
           isLocating={isLocating}
-          className="h-full min-h-[320px]"
+          className="h-full w-full"
         />
       </div>
 

@@ -94,6 +94,13 @@ export function MapView({
       }
     });
 
+    // Handle immediate and delayed post-mount layout sizing
+    requestAnimationFrame(() => {
+      map.resize();
+    });
+    const t1 = setTimeout(() => map.resize(), 100);
+    const t2 = setTimeout(() => map.resize(), 400);
+
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined" && mapContainerRef.current) {
       resizeObserver = new ResizeObserver(() => {
@@ -117,6 +124,8 @@ export function MapView({
     }
 
     return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
       if (resizeObserver) {
         resizeObserver.disconnect();
       }
